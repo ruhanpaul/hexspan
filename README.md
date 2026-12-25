@@ -7,13 +7,19 @@ A two-player connection game for the browser, based on the classic board game He
 ## Features
 
 - One phone, or two phones over the internet with an invite link or room code
+- Eight computer levels, from Newcomer to Maximum, which decide for themselves when to swap
+- Analysis board: win chances, best moves, game graph, move review with accuracy, variations, and copy and paste of games
 - Optional swap rule on move 1
 - No clock, whole-game clock with added time per move, or a limit on each move, with a different time for each player if wanted
-- Boards from 5×5 to 19×19
+- Every board size from 5×5 to 19×19, odd and even
 - Undo, rematch, move review and resuming an unfinished game
+
+## How the engine works
+
+`engine/hex.c` is the engine: a compact neural network suggests moves and judges who is winning, a tree search reads ahead, and a separate check finds connections that can no longer be broken. It is compiled to WebAssembly and runs entirely on the player's own device through `engine/brain.js`. The network's weights are in `engine/net.bin`, and `engine/openings.json` holds the win chance of every opening tile, used for swap decisions.
 
 ## How two-phone play works
 
-The game is one static file, `index.html`. Moves travel between the phones through free public MQTT relays over secure WebSockets. The phone that created the room keeps the official game state and clock. The relays are public and have no uptime guarantee, so use nicknames. To use your own relay, edit the `RELAYS` list in `index.html`.
+The site is made of static files. Moves travel between the phones through free public MQTT relays over secure WebSockets. The phone that created the room keeps the official game state and clock. The relays are public and have no uptime guarantee, so use nicknames. To use your own relay, edit the `RELAYS` list in `index.html`.
 
 Made by [ruhanpaul](https://github.com/ruhanpaul)
