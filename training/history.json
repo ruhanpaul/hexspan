@@ -1,0 +1,32 @@
+[
+ {
+  "accepted": true,
+  "matches": [
+   {
+    "board": 11,
+    "reads": 1,
+    "games": 1000,
+    "score": 0.554
+   },
+   {
+    "board": 14,
+    "reads": 1,
+    "games": 300,
+    "score": 0.63
+   },
+   {
+    "board": 9,
+    "reads": 1,
+    "games": 200,
+    "score": 0.555
+   },
+   {
+    "board": 11,
+    "reads": 80,
+    "games": 160,
+    "score": 0.625
+   }
+  ],
+  "date": "2026-12-26"
+ }
+]
