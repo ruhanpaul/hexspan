@@ -1,0 +1,6 @@
+Safari 18.4 18.4 1 worker(s): 0 failed of 16 
+Safari 18.4 18.4 2 worker(s): 0 failed of 16 
+Safari 18.4 18.4 3 worker(s): 0 failed of 16 
+Newest Safari 27.2 1 worker(s): 0 failed of 16 
+Newest Safari 27.2 2 worker(s): 0 failed of 16 
+Newest Safari 27.2 3 worker(s): 0 failed of 16 
