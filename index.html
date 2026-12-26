@@ -433,14 +433,14 @@ function save(){if(online()&&code)tab({role,code,gid,ack,at:now(),G:role==='host
 function show(p){$('setup').hidden=p;$('play').hidden=!p;if(p)fit();else{drawSetup();checkResume();scrollTo(0,0)}}
 function checkResume(){const s=load('game');$('resume').hidden=!(s&&(s.role==='guest'||(s.G&&!s.G.over&&(s.G.moves.length||s.role!=='local'))))}
 function reset(){lastMvCount=0;ghost=cur=rev=null;endShown=false}
-function startLocal(){role='local';me=null;reset();if(O.pl==='4'){G=fresh(config(),pickFirst(),['Red team','Blue team'],[0,0]);const n=i=>({pid:'p'+i,name:clean(O.tn[i],'Player '+(i+1))});G.tm=[[n(0),n(1)],[n(2),n(3)]];show(true);draw();save();return}G=fresh(config(),pickFirst(),[clean(O.n0,'Red'),clean(O.n1,'Blue')],[0,0]);show(true);draw();save()}
+function startLocal(){role='local';me=null;reset();if(O.pl==='4'){G=fresh(config(),pickFirst(),['Red team','Blue team'],[0,0]);const n=i=>({pid:'p'+i,name:clean(O.tn[i],SEAT[i])});G.tm=[[n(0),n(1)],[n(2),n(3)]];show(true);draw();save();return}G=fresh(config(),pickFirst(),[clean(O.n0,'Red'),clean(O.n1,'Blue')],[0,0]);show(true);draw();save()}
 
 function startBot(){role='bot';me=0;LVi=O.level;reset();G=fresh(config(),pickFirst(),[clean(O.n0,'You'),LV[LVi].n],[0,0]);show(true);draw();save();botMove()}
 function openNet(){seen=0;up=false;Qe=[];seq=0;
   net=NET.open({code,role,id:ME,onUp(v){up=v;if(v)push();draw()},onFail(t){toast(t,5000);if(role==='guest'&&!G)leave()},onMsg:role==='host'?fromGuest:fromHost})}
 const newCode=()=>[...Array(6)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
 function hostGame(){role='host';me=0;gid=null;ack=0;code=newCode();reset();G=fresh(config(),pickFirst(),[clean(O.n0,'Red'),'Friend'],[0,0]);TS={};
-  if(O.pl==='4'){G.names=['Red team','Blue team'];G.team={ph:'lobby',P:[{id:ME,pid:PID,name:clean(O.n0,'Host'),side:0,ack:0}],ask:null,full:[]};openNet();drawLobby();save();return}
+  if(O.pl==='4'){G.names=['Red team','Blue team'];G.team={ph:'lobby',P:[{id:ME,pid:PID,name:clean(O.n0,''),side:0,ack:0}],ask:null,full:[]};openNet();drawLobby();save();return}
   openNet();waitBox();save()}
 function joinGame(c){c=String(c).toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6){toast2('A room code has 6 characters.');return}
   role='guest';me=1;code=c;G=null;reset();openNet();say({k:'hi'});waitBox();joinAt=now();tab({role,code,at:now()});store('game',{role,code})}
@@ -450,8 +450,8 @@ function waitBox(){const h=role==='host',l=h&&NET.link(code);
 function toast2(t){$('netnote').textContent=t}
 /* host -> guest: the whole game, every time */
 function push(){tickN=Math.max(tickN+1,now());if(!net)return;
-  if(role==='host')net.send({...(G.team&&{t:{ph:G.team.ph,P:G.team.P.map(p=>[p.pid,p.name,p.side,isOn(p.pid)?1:0,p.ack]),ask:G.team.ask,full:G.team.full,tm:G.tm?.map(l=>l.map(p=>p.pid))}}),v:1,c:G.cfg,f:G.first,m:G.moves.join(''),o:G.over,k:[live(G,0),live(G,1)],n:G.names,s:G.score,ack,gid,ask:G.ask,rem:G.rem,i:tickN});
-  else net.send({id:ME,name:clean(O.n0,'Blue'),i:tickN,...(Qe[0]||{k:'hb',seq:0})})}
+  if(role==='host')net.send({...(G.team&&{t:{ph:G.team.ph,P:G.team.P.map(p=>[p.pid,label(p),p.side,isOn(p.pid)?1:0,p.ack]),ask:G.team.ask,full:G.team.full,tm:G.tm?.map(l=>l.map(p=>p.pid))}}),v:1,c:G.cfg,f:G.first,m:G.moves.join(''),o:G.over,k:[live(G,0),live(G,1)],n:G.names,s:G.score,ack,gid,ask:G.ask,rem:G.rem,i:tickN});
+  else net.send({id:ME,name:clean(O.n0,''),i:tickN,...(Qe[0]||{k:'hb',seq:0})})}
 /* guest -> host: requests, repeated until acknowledged */
 function say(o){Qe.push({...o,seq:++seq});push()}
 function fromGuest(d){
@@ -459,7 +459,7 @@ function fromGuest(d){
   if(gid&&d.id!==gid){if(oppOn())return;ack=0;gid=null}
   const back=!oppOn();seen=now();
   if(!gid){gid=d.id.slice(0,20);ack=0}
-  G.names[1]=clean(d.name,'Friend');
+  G.names[1]=clean(d.name,'Blue');
   if($('wait').open){closeDlg('wait');show(true);toast(G.names[1]+' joined')}
   const q=+d.seq||0;
   if(q>ack){ack=q;
@@ -559,16 +559,17 @@ function again(){if(solo()){rematch();changed()}else if(role==='host'){if(G.team
 
 /* ---------- four players, two teams ---------- */
 let pick=null;
-function drawTeams(){const row=i=>`<p><input type="text" id="tn${i}" maxlength="14" value="${(O.tn[i]||'').replace(/[&<"]/g,c=>'&#'+c.charCodeAt(0)+';')}" placeholder="Player ${i+1}" aria-label="Player ${i+1}" autocomplete="off"><button data-p="${i}" class="${pick===i?'on':''}" aria-label="Swap player ${i+1}" aria-pressed="${pick===i}">⇄</button></p>`;
+const SEAT=['Red 1','Red 2','Blue 1','Blue 2'];
+/* a player's typed name, or their team and place */
+const label=p=>p.name||(p.side?'Blue ':'Red ')+(G.team.P.filter(x=>x.side===p.side).indexOf(p)+1);
+function drawTeams(){const row=i=>`<p><input type="text" id="tn${i}" maxlength="14" value="${(O.tn[i]||'').replace(/[&<"]/g,c=>'&#'+c.charCodeAt(0)+';')}" placeholder="${SEAT[i]}" aria-label="Name of ${SEAT[i]}" autocomplete="off"><button data-p="${i}" class="${pick===i?'on':''}" aria-label="Swap ${SEAT[i]}" aria-pressed="${pick===i}">⇄</button></p>`;
   $('tset').innerHTML=`<div><b>Red team</b>${row(0)+row(1)}</div><div><b>Blue team</b>${row(2)+row(3)}</div>`;
   $('tHint').textContent=pick===null?'Tap ⇄ on two players to swap them. The upper player in each team goes first.':'Now tap ⇄ on the player to swap with.'}
 $('tset').oninput=e=>{O.tn[+e.target.id.slice(2)]=e.target.value;store('opts',O)};
-/* swapping keeps the names people see, so blank boxes carry their number along */
-const fillNames=()=>{O.tn=O.tn.map((n,i)=>clean(n,'Player '+(i+1)))};
-$('tset').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const i=+b.dataset.p;if(pick===null)pick=i;else{if(pick!==i){fillNames();[O.tn[pick],O.tn[i]]=[O.tn[i],O.tn[pick]]}pick=null}drawTeams();store('opts',O)};
-$('tFlip').onclick=()=>{fillNames();pick=null;O.tn=[O.tn[2],O.tn[3],O.tn[0],O.tn[1]];drawTeams();store('opts',O)};
+$('tset').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const i=+b.dataset.p;if(pick===null)pick=i;else{if(pick!==i){[O.tn[pick],O.tn[i]]=[O.tn[i],O.tn[pick]]}pick=null}drawTeams();store('opts',O)};
+$('tFlip').onclick=()=>{pick=null;O.tn=[O.tn[2],O.tn[3],O.tn[0],O.tn[1]];drawTeams();store('opts',O)};
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-$('tMix').onclick=()=>{fillNames();pick=null;mix(O.tn);drawTeams();store('opts',O)};
+$('tMix').onclick=()=>{pick=null;mix(O.tn);drawTeams();store('opts',O)};
 
 const team=(P,s)=>P.filter(p=>p.side===s);
 /* move a player to a side with room; swap two players' places */
@@ -582,15 +583,15 @@ function teamIn(d){const T=G.team,pid=pidOf(d.id),lobbyNow=T.ph==='lobby';let p=
     const out=gone||(!lobbyNow?T.P.find(x=>x.pid!==PID&&!isOn(x.pid)):null);
     if(out){const old=out.pid;out.id=d.id;out.pid=pid;out.ack=0;if(G.tm)for(const l of G.tm)for(const q of l)if(q.pid===old)q.pid=pid;p=out}
     else{p={id:d.id.slice(0,20),pid,name:'',side:team(T.P,0).length<=team(T.P,1).length?0:1,ack:0};T.P.push(p)}
-    T.full=T.full.filter(x=>x!==pid);p.name=clean(d.name,'Player');toast(p.name+' joined');news=true}
-  const nm=clean(d.name,'Player');if(p.name!==nm){p.name=nm;news=true;if(G.tm)for(const l of G.tm)for(const q of l)if(q.pid===pid)q.name=nm}
+    T.full=T.full.filter(x=>x!==pid);p.name=clean(d.name,'');toast(label(p)+' joined');news=true}
+  const nm=clean(d.name,'');if(p.name!==nm){p.name=nm;news=true;if(G.tm)for(const l of G.tm)for(const q of l)if(q.pid===pid)q.name=label(p)}
   if(!isOn(pid))news=true;TS[pid]=now();
   const q=+d.seq||0;if(q>p.ack){p.ack=q;news=true;const s=p.side,k=d.k;
     if(k==='seat'&&lobbyNow)sit(p,d.s?1:0);
     else if(k==='trade'&&lobbyNow&&T.P.some(x=>x.pid===d.to&&x!==p))T.ask=[pid,String(d.to)];
     else if(k==='tyes'&&T.ask?.[1]===pid)trade(...T.ask);
     else if(k==='tno'&&T.ask?.includes(pid))T.ask=null;
-    else if(k==='bye'){TS[pid]=0;if(lobbyNow){T.P=T.P.filter(x=>x!==p);T.ask=null}else toast(p.name+' left. Their teammate can play on')}
+    else if(k==='bye'){TS[pid]=0;if(lobbyNow){T.P=T.P.filter(x=>x!==p);T.ask=null}else toast(label(p)+' left. Their teammate can play on')}
     else if(!lobbyNow){
       if(k==='mv'){if(mayPlay(pid,s)&&d.at===G.moves.length)commit(G,String(d.m),Number.isFinite(d.left)?d.left:null)}
       else if(k==='resign')finish(G,1-s,'resign');
@@ -602,10 +603,10 @@ function drawLobby(){if(!G?.team)return;const T=G.team,host=role==='host',P=T.P;
   $('loC').textContent=code;$('loP').textContent=host?'Share the invite. Start when everyone is on the right team.':'The host starts the game when everyone is ready.';
   $('loS').textContent=!up?'Connecting':`${P.length} of 4 players here. Tap an empty place to move, or a player to ask them to swap.`;
   const box=$('loT');box.textContent='';for(const s of[0,1]){const d=document.createElement('div'),b=document.createElement('b');b.textContent=s?'Blue team':'Red team';d.append(b);
-    const l=team(P,s);for(let i=0;i<2;i++){const p=l[i],e=document.createElement('button');e.className='seat'+(p?p.pid===PID?' me':'':' none');e.dataset[p?'pid':'side']=p?p.pid:s;e.textContent=p?p.name+(p.pid===PID?' (you)':''):'Empty place';
+    const l=team(P,s);for(let i=0;i<2;i++){const p=l[i],e=document.createElement('button');e.className='seat'+(p?p.pid===PID?' me':'':' none');e.dataset[p?'pid':'side']=p?p.pid:s;e.textContent=p?label(p)+(p.pid===PID?' (you)':''):'Empty place';
       if(p&&p.pid!==PID&&!isOn(p.pid)){const m=document.createElement('small');m.textContent='Away';e.append(m)}else if(p&&T.ask?.[0]===PID&&T.ask[1]===p.pid){const m=document.createElement('small');m.textContent='Asked to swap';e.append(m)}
       e.disabled=!p&&s===me;d.append(e)}box.append(d)}
-  const mineAsk=T.ask?.[1]===PID;$('loAsk').hidden=!mineAsk;if(mineAsk)$('loAskP').textContent=(P.find(p=>p.pid===T.ask[0])?.name||'A player')+' would like to swap places with you.';
+  const mineAsk=T.ask?.[1]===PID;$('loAsk').hidden=!mineAsk;if(mineAsk)$('loAskP').textContent=(x=>x?label(x):'A player')(P.find(p=>p.pid===T.ask[0]))+' would like to swap places with you.';
   const ok=team(P,0).length&&team(P,1).length;$('loGo').hidden=$('loMix').hidden=!host;$('loGo').disabled=!ok;$('loGo').textContent=P.length>3?'Start game':ok?`Start with ${P.length} players`:'Each team needs a player';
   $('loShare').hidden=P.length>3;openDlg('lobby')}
 /* what a tap in the lobby does: the host acts at once, others ask the host's phone */
@@ -614,7 +615,7 @@ function lobbyDo(o){if(role==='guest'){say(o);return}const p=G.team.P.find(x=>x.
 $('loT').onclick=e=>{const b=e.target.closest('.seat');if(!b)return;if(b.dataset.side!=null)lobbyDo({k:'seat',s:+b.dataset.side});else if(b.dataset.pid!==PID)lobbyDo({k:'trade',to:b.dataset.pid})};
 $('loYes').onclick=()=>lobbyDo({k:'tyes'});$('loNo').onclick=()=>lobbyDo({k:'tno'});
 $('loMix').onclick=()=>{const T=G.team,s=mix(T.P.map((_,i)=>i%2));mix(T.P).forEach((p,i)=>p.side=s[i]);T.ask=null;mySide();changed()};
-$('loGo').onclick=()=>{const T=G.team;if(!team(T.P,0).length||!team(T.P,1).length)return;T.ph='play';T.ask=null;G.tm=[0,1].map(s=>team(T.P,s).map(p=>({pid:p.pid,name:p.name})));G.last=now();mySide();closeDlg('lobby');show(true);changed()};
+$('loGo').onclick=()=>{const T=G.team;if(!team(T.P,0).length||!team(T.P,1).length)return;T.ph='play';T.ask=null;G.tm=[0,1].map(s=>team(T.P,s).map(p=>({pid:p.pid,name:label(p)})));G.last=now();mySide();closeDlg('lobby');show(true);changed()};
 $('loShare').onclick=e=>$('wCopy').onclick(e);$('loLeave').onclick=()=>leave();$('lobby').oncancel=e=>e.preventDefault();
 setInterval(()=>{if($('lobby').open&&G?.team)drawLobby()},2000);
 
