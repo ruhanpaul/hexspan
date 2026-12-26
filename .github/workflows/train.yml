@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
 concurrency:
   group: training
 jobs:
@@ -51,3 +52,8 @@ jobs:
           git add training/history.json engine/net.bin
           git commit -m "Training round ${{ github.run_number }}: ${{ steps.round.outputs.accepted == 'yes' && 'stronger network' || 'no change' }}"
           git pull --rebase origin main && git push
+      - name: Rebuild the site   # pushes made by a workflow do not rebuild it on their own
+        if: steps.round.outputs.accepted == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
