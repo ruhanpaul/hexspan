@@ -126,6 +126,12 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
 #act{left:10px;justify-items:start}#act2{right:10px;justify-items:end}
 #act .row{flex-wrap:nowrap}#act .sq{padding:8px 0;width:46px}
 .corner button{padding:8px 12px;font-size:15px}
+#chatBtn{position:absolute;right:10px;bottom:60px;width:44px;height:44px;padding:0;background:none;display:grid;place-items:center;opacity:.7}#chatBtn svg{box-sizing:content-box;padding:6px;border-radius:50%;background:var(--card)}
+#chatN{position:absolute;top:2px;right:2px;min-width:16px;height:16px;border-radius:8px;background:var(--ink);color:var(--bg);font:700 11px/16px Rubik,sans-serif;padding:0 4px}
+#chat{position:fixed;right:0;bottom:0;width:min(100%,420px);height:min(46dvh,380px);background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 0 0 2px var(--ink);padding:10px 12px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;z-index:4;user-select:text;-webkit-user-select:text}
+#chat header{display:flex;gap:8px;align-items:center}#chat .seg,#chatT{flex:1}#chat .seg{background:var(--bg);padding:3px}#chat .seg button{min-height:36px;font-size:15px}#chatX{flex:0 0 44px;padding:0;background:none}
+#chatL{overflow-y:auto;font-size:15px;display:grid;align-content:start;gap:4px;overflow-wrap:anywhere}#chatL b{margin-right:6px}#chatL .m0 b{color:var(--p0)}#chatL .m1 b{color:var(--p1)}
+#chat form{display:flex;gap:8px}#chat form input{flex:1;height:44px;font-size:16px;background:var(--bg)}
 #toast{position:absolute;left:50%;bottom:84px;translate:-50%;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;max-width:86vw;text-align:center;font-weight:500;pointer-events:none;opacity:0;transition:opacity .2s;z-index:3}
 #toast.show{opacity:1}
 .c{cursor:pointer}.c .t{fill:var(--tile)}.c .u{fill:var(--tile2)}
@@ -144,6 +150,9 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
   <div class="pane" id="P1"><b></b><span class="clock"></span><small></small></div>
   <div class="corner" id="act"></div>
   <div class="corner" id="act2"><button id="menuBtn">Menu</button></div>
+  <button id="chatBtn" hidden aria-label="Chat"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 4h14v9H9l-4 4v-4H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><i id="chatN" hidden></i></button>
+  <section id="chat" hidden aria-label="Chat"><header><div class="seg" id="chatTabs"><button data-t="t">Team</button><button data-t="a">Everyone</button></div><b id="chatT">Chat</b><button id="chatX" aria-label="Close chat">✕</button></header>
+    <div id="chatL" role="log" aria-live="off"></div><form id="chatF"><input type="text" id="chatI" maxlength="200" autocomplete="off" enterkeyhint="send"><button class="go">Send</button></form></section>
   <div id="toast" role="status" aria-live="polite"></div>
 </main>
 
@@ -242,7 +251,7 @@ const NET=(()=>{
       w.onmessage=e=>{last=Date.now();const a=new Uint8Array(e.data),b=new Uint8Array(buf.length+a.length);b.set(buf);b.set(a,buf.length);buf=b;
         for(;;){let n=0,m=1,i=1,d;do{if(i>=buf.length)return;d=buf[i++];n+=(d&127)*m;m*=128}while(d&128&&i<5);
           if(buf.length<i+n)return;const h=buf[0],p=buf.slice(i,i+n);buf=buf.slice(i+n);
-          if(h>>4===2){if(p[1]===0){w.send(pkt(0x82,[0,1,...str(sub),0]))}else w.close()}
+          if(h>>4===2){if(p[1]===0){w.send(pkt(0x82,[0,1,...sub.flatMap(t=>[...str(t),0])]))}else w.close()}
           else if(h>>4===9){wait=1000;clearTimeout(slow);set(true)}
           else if(h>>4===3){const t=p[0]<<8|p[1];try{const s=T.decode(p.slice(2+t+(h&6?2:0)));if(s)onData(JSON.parse(s))}catch{}}}};
       w.onclose=()=>{if(w!==ws)return;set(false);if(!dead){retry=setTimeout(go,wait);wait=Math.min(wait*2,15000)}}}
@@ -255,12 +264,14 @@ const NET=(()=>{
       close(){dead=true;clearInterval(ping);clearTimeout(retry);clearTimeout(slow);try{ws?.close()}catch{}}}}
   return{links,note:links?'Free, with no account needed.':'Free, with no account needed. Your friend opens this same file on their phone.',
     link:c=>links?location.href.split('#')[0]+'#'+c:'',
-    open({code,role,onMsg,onUp}){
+    open({code,role,id,onMsg,onUp}){
       const base='hexspan/v1/'+code+'/',out=base+(role==='host'?'h':'g'),inn=base+(role==='host'?'g':'h');
       const seen=new Map();let was=false;
-      const got=d=>{const id=String(d?.id||'');if(!(d?.i>(seen.get(id)||0)))return;seen.set(id,d.i);onMsg(d)}; // newest message from each player wins
-      const all=RELAYS.map(u=>relay(u,inn,got,()=>{const v=all.some(r=>r.ok);if(v||was)onUp(v);was=v}));
+      const subs=role==='host'?[inn]:[inn,base+'p/'+id]; // each guest also has a line of their own, for chat meant only for them
+      const got=d=>{const id=String(d?.id||'')+(d?.chat?'+chat':'');if(!(d?.i>(seen.get(id)||0)))return;seen.set(id,d.i);onMsg(d)}; // newest message from each player wins
+      const all=RELAYS.map(u=>relay(u,subs,got,()=>{const v=all.some(r=>r.ok);if(v||was)onUp(v);was=v}));
       return{send(o){const t=JSON.stringify(o);for(const r of all)r.send(out,t,role==='host')},
+        to(id,o){const t=JSON.stringify(o);for(const r of all)r.send(base+'p/'+id,t,false)},
         wake(){for(const r of all)r.wake()},
         close(){for(const r of all){if(role==='host')r.send(out,'',true);setTimeout(()=>r.close(),200)}}}}}
 })();
@@ -417,7 +428,7 @@ function config(){readTime();const ms=p=>(p[0]*60+p[1])*1000,d=O.diff;
 const pickFirst=()=>O.first==='r'?Math.random()*2|0:+O.first;
 
 /* ---------- session ---------- */
-let TS={},joinAt=0,G=null,role='local',me=null,net=null,code='',gid=null,seen=0,up=false,ack=0,seq=0,Qe=[],view=null,rev=null,ghost=null,cur=null,tickN=0,endShown=false,lastMvCount=0;
+let CH={log:[],n:0,read:{t:0,a:0}},TS={},joinAt=0,G=null,role='local',me=null,net=null,code='',gid=null,seen=0,up=false,ack=0,seq=0,Qe=[],view=null,rev=null,ghost=null,cur=null,tickN=0,endShown=false,lastMvCount=0;
 const PID=pidOf(ME);
 /* team play: G.tm holds each side's players in turn order; move k belongs to seat(G,k) */
 const seat=(g,k=g.moves.length)=>{const l=g.tm[sideAt(g,k)];return l[(k>>1)%l.length]};
@@ -429,14 +440,14 @@ const online=()=>role==='host'||role==='guest',solo=()=>!online();
 const oppOn=()=>seen&&now()-seen<14000;
 /* an online game belongs to this tab, so it can carry on by itself if the phone reloads the page */
 const tab=v=>{try{if(v===undefined)return JSON.parse(sessionStorage.getItem('hexspan.live'));v?sessionStorage.setItem('hexspan.live',JSON.stringify(v)):sessionStorage.removeItem('hexspan.live')}catch{}};
-function save(){if(online()&&code)tab({role,code,gid,ack,at:now(),G:role==='host'&&G?{...G,clk:[live(G,0),live(G,1)],last:now()}:null});if(!G)return;if(role==='guest'){store('game',{role,code});return}store('game',{role,code,gid,ack,level:LVi,me,G:{...G,clk:[live(G,0),live(G,1)],last:now()}})}
+function save(){if(online()&&code)tab({role,code,gid,ack,chat:role==='host'?CH:null,at:now(),G:role==='host'&&G?{...G,clk:[live(G,0),live(G,1)],last:now()}:null});if(!G)return;if(role==='guest'){store('game',{role,code});return}store('game',{role,code,gid,ack,level:LVi,me,G:{...G,clk:[live(G,0),live(G,1)],last:now()}})}
 function show(p){$('setup').hidden=p;$('play').hidden=!p;if(p)fit();else{drawSetup();checkResume();scrollTo(0,0)}}
 function checkResume(){const s=load('game');$('resume').hidden=!(s&&(s.role==='guest'||(s.G&&!s.G.over&&(s.G.moves.length||s.role!=='local'))))}
 function reset(){lastMvCount=0;ghost=cur=rev=null;endShown=false}
 function startLocal(){role='local';me=null;reset();if(O.pl==='4'){G=fresh(config(),pickFirst(),['Red team','Blue team'],[0,0]);const n=i=>({pid:'p'+i,name:clean(O.tn[i],SEAT[i])});G.tm=[[n(0),n(1)],[n(2),n(3)]];show(true);draw();save();return}G=fresh(config(),pickFirst(),[clean(O.n0,'Red'),clean(O.n1,'Blue')],[0,0]);show(true);draw();save()}
 
 function startBot(){role='bot';me=0;LVi=O.level;reset();G=fresh(config(),pickFirst(),[clean(O.n0,'You'),LV[LVi].n],[0,0]);show(true);draw();save();botMove()}
-function openNet(){seen=0;up=false;Qe=[];seq=0;
+function openNet(){CH={log:[],n:0,read:{t:0,a:0}};chatShow(false);seen=0;up=false;Qe=[];seq=0;
   net=NET.open({code,role,id:ME,onUp(v){up=v;if(v)push();draw()},onFail(t){toast(t,5000);if(role==='guest'&&!G)leave()},onMsg:role==='host'?fromGuest:fromHost})}
 const newCode=()=>[...Array(6)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
 function hostGame(){role='host';me=0;gid=null;ack=0;code=newCode();reset();G=fresh(config(),pickFirst(),[clean(O.n0,'Red'),'Friend'],[0,0]);TS={};
@@ -451,20 +462,22 @@ function toast2(t){$('netnote').textContent=t}
 /* host -> guest: the whole game, every time */
 function push(){tickN=Math.max(tickN+1,now());if(!net)return;
   if(role==='host')net.send({...(G.team&&{t:{ph:G.team.ph,P:G.team.P.map(p=>[p.pid,label(p),p.side,isOn(p.pid)?1:0,p.ack]),ask:G.team.ask,full:G.team.full,tm:G.tm?.map(l=>l.map(p=>p.pid))}}),v:1,c:G.cfg,f:G.first,m:G.moves.join(''),o:G.over,k:[live(G,0),live(G,1)],n:G.names,s:G.score,ack,gid,ask:G.ask,rem:G.rem,i:tickN});
-  else net.send({id:ME,name:clean(O.n0,''),i:tickN,...(Qe[0]||{k:'hb',seq:0})})}
+  else net.send({id:ME,name:clean(O.n0,''),c:CH.log.at(-1)?.n||0,i:tickN,...(Qe[0]||{k:'hb',seq:0})})}
 /* guest -> host: requests, repeated until acknowledged */
 function say(o){Qe.push({...o,seq:++seq});push()}
 function fromGuest(d){
-  if(!d||typeof d!=='object'||typeof d.id!=='string')return;if(G.team)return teamIn(d);
+  if(!d||typeof d!=='object'||typeof d.id!=='string')return;if(G.team){teamIn(d);chatSync(d);return}
   if(gid&&d.id!==gid){if(oppOn())return;ack=0;gid=null}
   const back=!oppOn();seen=now();
   if(!gid){gid=d.id.slice(0,20);ack=0}
+  chatSync(d);
   G.names[1]=clean(d.name,'Blue');
   if($('wait').open){closeDlg('wait');show(true);toast(G.names[1]+' joined')}
   const q=+d.seq||0;
   if(q>ack){ack=q;
     if(d.k==='mv'){if(turn(G)===1&&d.at===G.moves.length&&commit(G,String(d.m),Number.isFinite(d.left)?d.left:null));}
     else if(d.k==='resign')finish(G,0,'resign');
+    else if(d.k==='chat')chatAdd(pidOf(d.id),d.to,d.x);
     else if(d.k==='undo'){if(!G.over&&G.moves.length)G.ask=1}
     else if(d.k==='yes'){if(G.ask===0)takeBack(G,0)}
     else if(d.k==='no'){if(G.ask===0){G.ask=null;toast('Undo declined')}}
@@ -473,14 +486,15 @@ function fromGuest(d){
     changed()}
   else if(back)changed()}
 function fromHost(d){
+  if(Array.isArray(d?.chat))return chatIn(d.chat);
   if(!d||d.v!==1||!d.c)return;
   const row=Array.isArray(d.t?.P)?d.t.P.find(p=>p[0]===PID):null;if(d.t){d.gid=row?ME:null;d.ack=row?.[4];if(!row&&d.t.full?.includes(PID)&&!G&&now()-joinAt>20000){toast2('That room already has four players.');leave();return}}
   if(d.gid&&d.gid!==ME){if(!G&&now()-joinAt>20000){toast2('That room already has two players.');leave()}return}
   if(d.bye){if(G?.team?.ph==='lobby'){leave();toast2('The host closed the room.');return}if(G){seen=0;toast(G.names[0]+' left the game',4000);draw()}return}
   const back=!oppOn();seen=now();
-  const a=+d.ack||0;if(d.gid===ME){if(a>seq){seq=a;Qe.forEach(q=>q.seq=++seq)}while(Qe.length&&Qe[0].seq<=a)Qe.shift()}
+  const a=+d.ack||0;if(d.gid===ME){if(a>seq){seq=a;Qe.forEach(q=>q.seq=++seq)}const was=Qe.length;while(Qe.length&&Qe[0].seq<=a)Qe.shift();if(Qe.length&&Qe.length<was)push()}
   if(d.gid!==ME)return;
-  if(Qe[0]?.k==='mv'){push();return}
+  if(Qe.some(q=>q.k==='mv')){push();return}
   const n=clampN(d.c.n,5,19,11),ms=v=>clampN(v,0,1e8,0),mv=String(d.m||'').match(/\*\*|[0-9a-i]{2}/g)||[],was=G;
   G={cfg:{n,sw:d.c.sw?1:0,mode:['none','game','move'].includes(d.c.mode)?d.c.mode:'none',t:[ms(d.c.t?.[0]),ms(d.c.t?.[1])],inc:ms(d.c.inc)},first:d.f?1:0,moves:mv.slice(0,n*n+1),
     over:Array.isArray(d.o)?[d.o[0]?1:0,String(d.o[1])]:null,clk:[ms(d.k?.[0]),ms(d.k?.[1])],last:now(),paused:false,names:[clean(d.n?.[0],'Red'),clean(d.n?.[1],'Blue')],score:[ms(d.s?.[0]),ms(d.s?.[1])],ask:d.ask===0||d.ask===1?d.ask:null,rem:d.rem||[0,0]};
@@ -492,7 +506,7 @@ function fromHost(d){
   if(!was||back||was.moves.length!==G.moves.length||was.cfg.n!==n||!!was.over!==!!G.over||was.ask!==G.ask||was.rem+''!==G.rem+''||JSON.stringify(was.team)!==JSON.stringify(G.team))draw()}
 function changed(){if(G?.team?.ph==='lobby'&&role==='host'){drawLobby();save();push();return}draw();save();if(role==='host')push();if(role==='bot')botMove();if(G&&G.over)store('last',{cfg:G.cfg,first:G.first,moves:G.moves,names:G.names})}
 function rematch(){if(solo()||G.team||(G.rem[0]&&G.rem[1])){const o=G;reset();G=fresh(o.cfg,1-o.first,o.names,o.score);if(o.team)G.team=o.team;if(o.tm)G.tm=o.tm;closeDlg('end')}}
-function leave(){thinking++;Brain.stop();if(role==='guest'&&net){Qe=[];say({k:'bye'})}
+function leave(){thinking++;chatShow(false);Brain.stop();if(role==='guest'&&net){Qe=[];say({k:'bye'})}
   if(role==='host'&&net&&G&&(gid||G.team))net.send({v:1,c:G.cfg,gid,bye:1,i:Math.max(tickN+1,now())});
   const n=net;net=null;if(n)setTimeout(()=>n.close(role==='host'),300);
   store('game',null);tab(null);G=null;for(const d of document.querySelectorAll('dialog[open]'))closeDlg(d.id);show(false)}
@@ -548,7 +562,7 @@ function draw(){
     const asked=online()&&G.rem[me];$('eTeam').hidden=!(G.tm&&role!=='guest');const wt=G.team&&role==='guest';$('eAgain').disabled=!!asked||wt;$('eAgain').textContent=wt?'The host can start a rematch':G.team?'Rematch':asked?'Waiting for '+G.names[1-me]:online()&&G.rem[1-me]?'Accept rematch':'Rematch';
     if(!endShown){endShown=true;closeDlg('menu');const g=G;setTimeout(()=>{if(G&&G.over&&endShown&&rev==null)openDlg('end')},y==='line'?1300:300)}}
   else if(endShown){reset();lastMvCount=G.moves.length;closeDlg('end');view.set(grid(G),{side:turn(G)})}
-  clocks()}
+  clocks();chatDraw()}
 $('act').onclick=e=>{const a=e.target.dataset.a;if(!a||!G)return;
   if(a==='swap')place(SWAP);
   if(a==='undo'){ghost=null;if(solo()){thinking++;Brain.stop();takeBack(G,role==='bot'?me:null);changed()}else if(G.ask==null){if(role==='host')G.ask=me,changed();else say({k:'undo'});toast('Asked '+(G.tm?'the other team':G.names[1-me])+' for an undo')}}
@@ -587,7 +601,8 @@ function teamIn(d){const T=G.team,pid=pidOf(d.id),lobbyNow=T.ph==='lobby';let p=
   const nm=clean(d.name,'');if(p.name!==nm){p.name=nm;news=true;if(G.tm)for(const l of G.tm)for(const q of l)if(q.pid===pid)q.name=label(p)}
   if(!isOn(pid))news=true;TS[pid]=now();
   const q=+d.seq||0;if(q>p.ack){p.ack=q;news=true;const s=p.side,k=d.k;
-    if(k==='seat'&&lobbyNow)sit(p,d.s?1:0);
+    if(k==='chat')chatAdd(pid,d.to,d.x);
+    else if(k==='seat'&&lobbyNow)sit(p,d.s?1:0);
     else if(k==='trade'&&lobbyNow&&T.P.some(x=>x.pid===d.to&&x!==p))T.ask=[pid,String(d.to)];
     else if(k==='tyes'&&T.ask?.[1]===pid)trade(...T.ask);
     else if(k==='tno'&&T.ask?.includes(pid))T.ask=null;
@@ -618,6 +633,38 @@ $('loMix').onclick=()=>{const T=G.team,s=mix(T.P.map((_,i)=>i%2));mix(T.P).forEa
 $('loGo').onclick=()=>{const T=G.team;if(!team(T.P,0).length||!team(T.P,1).length)return;T.ph='play';T.ask=null;G.tm=[0,1].map(s=>team(T.P,s).map(p=>({pid:p.pid,name:label(p)})));G.last=now();mySide();closeDlg('lobby');show(true);changed()};
 $('loShare').onclick=e=>$('wCopy').onclick(e);$('loLeave').onclick=()=>leave();$('lobby').oncancel=e=>e.preventDefault();
 setInterval(()=>{if($('lobby').open&&G?.team)drawLobby()},2000);
+
+/* ---------- chat ---------- */
+/* The host's phone keeps the list and hands each player only what is meant for them.
+   A message has: n number, p sender, w name, s side, t 1 for team only, x text, r who may read it (host only). */
+let chatTab='a';
+const chatText=x=>String(x??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,200);
+const canRead=(m,pid)=>!m.r||m.r.includes(pid);
+function chatAdd(pid,to,x){x=chatText(x);if(!x)return;const T=G.team?.P,p=T?.find(q=>q.pid===pid),s=T?p?.side??0:pid===PID?0:1;
+  CH.log.push({n:++CH.n,p:pid,w:p?label(p):G.names[s],s,t:to==='t'&&T?1:0,x,r:to==='t'&&T?T.filter(q=>q.side===s).map(q=>q.pid):null});CH.log=CH.log.slice(-80);
+  if(T)T.forEach(q=>q.pid!==PID&&chatSend(q.id,q.pid,CH.got?.[q.pid]||0));else if(gid)chatSend(gid,pidOf(gid),CH.got?.[pidOf(gid)]||0);save();chatDraw()}
+function chatSend(id,pid,after){const l=CH.log.filter(m=>m.n>after&&canRead(m,pid)).slice(-30);if(l.length){tickN=Math.max(tickN+1,now());net?.to?.(id,{i:tickN,chat:l.map(m=>[m.n,m.p,m.w,m.s,m.t,m.x])})}}
+/* every few seconds each phone says what it already has; send only what it is missing */
+function chatSync(d){const pid=pidOf(d.id),c=+d.c||0;if(G.team?!G.team.P.some(p=>p.pid===pid):d.id!==gid)return;(CH.got??={})[pid]=c;chatSend(d.id,pid,c)}
+function chatIn(l){let k=0;for(const m of l.slice(0,30)){if(!Array.isArray(m)||CH.log.some(q=>q.n===+m[0]))continue;CH.log.push({n:+m[0]||0,p:String(m[1]),w:clean(m[2],'Player'),s:m[3]?1:0,t:m[4]?1:0,x:chatText(m[5])});k++}
+  if(k){CH.log.sort((a,b)=>a.n-b.n);CH.log=CH.log.slice(-80);chatDraw()}}
+const hasMate=()=>!!G?.tm&&G.tm[me]?.length>1,forTab=k=>CH.log.filter(m=>canRead(m,PID)&&(k==='t')===!!m.t),fresh_=k=>forTab(k).filter(m=>m.n>CH.read[k]&&m.p!==PID).length;
+function chatDraw(){const on=online()&&!!G&&!$('play').hidden;$('chatBtn').hidden=!on;if(!on){$('chat').hidden=true;return}
+  const mate=hasMate();if(!mate)chatTab='a';const open=!$('chat').hidden;if(open)CH.read[chatTab]=CH.log.at(-1)?.n||0;
+  const k=fresh_('a')+fresh_('t');$('chatN').hidden=!k;$('chatN').textContent=k>9?'9+':k;$('chatBtn').setAttribute('aria-label',k?`Chat, ${k} unread`:'Chat');if(!open)return;
+  $('chatTabs').hidden=!mate;$('chatT').hidden=mate;for(const b of $('chatTabs').children){const t=b.dataset.t,u=fresh_(t);b.classList.toggle('on',t===chatTab);b.setAttribute('aria-pressed',t===chatTab);b.textContent=(t==='t'?'Team':'Everyone')+(u?` (${u})`:'')}
+  $('chatI').placeholder=chatTab==='t'?'Message your team':mate?'Message everyone':'Message';
+  const l=forTab(chatTab),sig=chatTab+l.map(m=>m.n).join();if($('chatL').dataset.sig===sig)return;$('chatL').dataset.sig=sig;$('chatL').textContent='';
+  if(!l.length){const p=document.createElement('p');p.textContent=chatTab==='t'?'Only your teammate will see messages here.':'No messages yet.';$('chatL').append(p)}
+  for(const m of l){const d=document.createElement('div'),b=document.createElement('b');d.className='m'+m.s;b.textContent=m.p===PID?'You':m.w;d.append(b,m.x);$('chatL').append(d)}
+  $('chatL').scrollTop=1e6}
+function chatShow(v){$('chat').hidden=!v;$('chatL').dataset.sig='';if(v){if(hasMate()&&!fresh_('a'))chatTab='t';else if(fresh_('a')&&!fresh_('t'))chatTab='a';chatDraw();chatFit()}else chatDraw()}
+/* keep the box above the phone's keyboard */
+function chatFit(){const v=self.visualViewport;$('chat').style.bottom=v?Math.max(0,innerHeight-v.height-v.offsetTop)+'px':''}
+self.visualViewport?.addEventListener('resize',chatFit);self.visualViewport?.addEventListener('scroll',chatFit);
+$('chatBtn').onclick=()=>chatShow($('chat').hidden);$('chatX').onclick=()=>{chatShow(false);$('chatI').blur()};
+$('chatTabs').onclick=e=>{if(e.target.dataset.t){chatTab=e.target.dataset.t;chatDraw()}};
+$('chatF').onsubmit=e=>{e.preventDefault();const x=chatText($('chatI').value);if(!x||!G)return;$('chatI').value='';if(role==='host')chatAdd(PID,chatTab,x);else say({k:'chat',to:chatTab,x})};
 
 /* ---------- computer opponent ---------- */
 const LV=[
@@ -788,7 +835,7 @@ const h=location.hash.slice(1).toUpperCase(),T0=tab();
 if(T0&&T0.code&&now()-T0.at<36e5&&NET.links&&(T0.role==='guest'||T0.G&&!T0.G.over)){ // the phone reloaded this page mid-session: carry on
   O.where='online';drawSetup();
   if(T0.role==='guest')joinGame(T0.code);
-  else{reset();role='host';me=0;G=T0.G;gid=T0.gid;ack=T0.ack||0;code=T0.code;lastMvCount=G.moves.length;openNet();if(G.team?.ph==='lobby')drawLobby();else if(gid||G.team){show(true);draw()}else waitBox()}}
+  else{reset();role='host';me=0;G=T0.G;gid=T0.gid;ack=T0.ack||0;if(T0.chat?.log)CH=T0.chat;code=T0.code;lastMvCount=G.moves.length;{const c=CH;openNet();CH=c}if(G.team?.ph==='lobby')drawLobby();else if(gid||G.team){show(true);draw()}else waitBox()}}
 else if(/^[A-HJ-NP-Z2-9]{6}$/.test(h)&&NET.links){O.where='online';drawSetup();$('code').value=h;$('join').scrollIntoView({block:'center'});toast2('You have been invited. Add your name if you like, then tap Join.')}
 }
 </script>

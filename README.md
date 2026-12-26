@@ -8,6 +8,7 @@ A two-player connection game for the browser, based on the classic board game He
 
 - One phone, or two phones over the internet with an invite link or room code
 - Four players in two teams, on one phone or on everyone's own phones, with a lobby to choose, swap and shuffle teams
+- Chat in online games, with your team only or with everyone
 - Eight computer levels, from Newcomer to Maximum, which decide for themselves when to swap
 - Analysis board: win chances, best moves, game graph, move review with accuracy, variations, and copy and paste of games
 - Optional swap rule on move 1
