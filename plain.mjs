@@ -1,0 +1,7 @@
+// ordinary Firefox, no automation attached: the page times itself and posts the answer back
+import fs from'fs';import http from'http';import path from'path';import{spawn}from'child_process';
+const MT={'.html':'text/html','.js':'text/javascript','.json':'application/json','.wasm':'application/wasm'};
+const add=`<script>(async()=>{let t='';try{await Brain.load();for(let k=0;k<4;k++){const g=new Uint8Array(121);g[13]=1;const a=await Brain.go({n:11,board:g,side:1,ms:3000});t+=a.visits+' '}t+='| '+Brain.about().map(a=>'build '+a.kind).join()}catch(e){t='error '+e}fetch('/done',{method:'POST',body:navigator.userAgent.split(' ').pop()+': positions read in 3 s: '+t})})()</script>`;
+http.createServer((q,r)=>{if(q.url==='/done'){let s='';q.on('data',d=>s+=d);q.on('end',()=>{fs.mkdirSync('shots',{recursive:true});fs.writeFileSync('shots/plain.txt',s+'\n');console.log(s);process.exit(0)});return}
+  let f=path.join('new',q.url.split('?')[0]);if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{r.writeHead(e?404:200,{'content-type':MT[path.extname(f)]||'application/octet-stream'});r.end(f.endsWith('.html')?d+add:d)})}).listen(8151,()=>spawn('firefox',['--headless','--no-remote','--profile',fs.mkdtempSync('/tmp/ff'),'http://127.0.0.1:8151/'],{stdio:'inherit'}));
+setTimeout(()=>{fs.mkdirSync('shots',{recursive:true});fs.writeFileSync('shots/plain.txt','no answer\n');process.exit(0)},70000);

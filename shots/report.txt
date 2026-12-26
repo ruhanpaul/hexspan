@@ -1,4 +1,0 @@
-hexr CompileError: wasm validation error: at offset 16764: unrecognized opcode: fd 105
-hex 46.7 46.7 46.7 46.7 46.7 46.7 46.7 46.7 46.7 46.7 43.8 46.7
-hexs 140.0 140.0 140.0 140.0 140.0 140.0 140.0 140.0 140.0 140.0 175.0 140.0
-search 100 101 101 101
