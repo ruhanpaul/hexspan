@@ -13,8 +13,8 @@ jobs:
       - run: |
           npm init -y >/dev/null; npm i aedes@0.51.3 ws@8 playwright@1.52.0 pwa@npm:playwright@1.40.1 pwb@npm:playwright@1.32.3
           npx playwright install --with-deps firefox webkit
-          node node_modules/pwa/cli.js install chromium webkit; node node_modules/pwb/cli.js install chromium webkit
-      - run: LIST='[["Safari","playwright","webkit"],["Firefox","playwright","firefox"],["Older Safari","pwa","webkit"],["Oldest Safari","pwb","webkit"],["Older Chromium","pwa","chromium"],["Oldest Chromium","pwb","chromium"]]' node cross.mjs
+
+      - run: node ff.mjs
       - if: always()
         run: |
           git config user.name "${{ github.repository_owner }}"; git config user.email "${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com"
