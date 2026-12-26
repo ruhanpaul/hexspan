@@ -141,12 +141,17 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
 #lab header button{padding:8px 12px;font-size:15px}
 .bar{height:34px;border-radius:10px;overflow:hidden;display:flex;background:var(--p1);color:var(--on);font-weight:700;font-size:15px;position:relative}
 .bar i{background:var(--p0);width:50%;transition:width .25s}.bar span{position:absolute;inset:0 12px auto auto;line-height:34px}.bar b{position:absolute;inset:0 auto auto 12px;line-height:34px}
-#lstage{height:min(calc(100dvh - 216px),190vw);min-height:300px}#lboard{width:100%;height:100%;display:block;touch-action:manipulation}
+#lstage{height:min(calc(100dvh - 192px),190vw);min-height:300px}#lboard{width:100%;height:100%;display:block;touch-action:manipulation}
 .co{fill:var(--ink);stroke:none;font:500 6px Rubik,sans-serif;text-anchor:middle;opacity:.75}
 .tg{font:700 7px Rubik,sans-serif;text-anchor:middle;fill:var(--ink)}
 .k1 .t{fill:color-mix(in srgb,var(--mv) 62%,var(--tile))}.k2 .t{fill:color-mix(in srgb,var(--mv) 30%,var(--tile))}.k1 .tg{fill:var(--on)}
-#cands{display:flex;gap:6px;overflow-x:auto;min-height:44px;align-items:center;scrollbar-width:none}
-#cands button{flex:none;padding:6px 12px;font-size:15px}#cands b{font-weight:700}#cands span{font-weight:400}
+#verd{font-weight:500;min-height:24px;display:flex;justify-content:space-between;gap:10px}#verd small{font-size:14px;font-weight:400;white-space:nowrap}
+#lines{background:var(--card);border-radius:14px;padding:4px 12px;display:grid}#lines p{padding:10px 0}
+.ln{display:grid;grid-template-columns:58px 62px minmax(0,1fr) auto;align-items:center;gap:8px;border-top:1px solid color-mix(in srgb,var(--line) 45%,transparent);min-height:48px}.ln:first-child{border:0}
+.ln button{min-height:40px;padding:0 8px;background:none}.ln .mv{font:800 20px Grandstander,Rubik,sans-serif;text-align:left;padding:0}
+.ln em{font-style:normal;font-weight:700;border-radius:8px;text-align:center;padding:3px 0;color:var(--on);font-size:15px;font-variant-numeric:tabular-nums}
+.ln span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px}.ln span b{font-weight:500}.ln .sh{font-size:14px;border:2px solid var(--line);min-height:34px;border-radius:9px}.ln .sh.on{background:var(--ink)}
+.k3 .t{fill:color-mix(in srgb,var(--p0) 55%,var(--tile))}.k4 .t{fill:color-mix(in srgb,var(--p1) 55%,var(--tile))}.k3 .tg,.k4 .tg{fill:var(--on)}
 #nav{display:grid;grid-template-columns:repeat(2,48px) 1fr repeat(2,48px);gap:6px;align-items:center;text-align:center}#nav button{padding:0;font-size:20px}
 #lmsg{font-weight:500;line-height:1.25;font-size:15px}
 #side{display:grid;gap:16px;align-content:start}
@@ -155,15 +160,16 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
 #moves button i{font-style:normal;font-weight:400;font-size:13px;margin-left:5px}
 #moves .m0{color:var(--p0)}#moves .m1{color:var(--p1)}#moves .on{color:var(--bg)}#moves .br{outline:2px dashed var(--line);outline-offset:-2px}
 #sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#sum div{background:var(--card);border-radius:14px;padding:10px 14px}#sum strong{display:block;font:800 30px/1.1 Grandstander,Rubik,sans-serif}#sum small{font-size:14px;display:block}
-@media(min-width:900px){#lab{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr)}#lab header,#lab .bar,#cands{grid-column:1/-1}#lstage{height:calc(100dvh - 240px)}#nav{grid-column:1}#side{grid-column:2;grid-row:4/6}}
+@media(min-width:900px){#lab{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr)}#lab header,#lab .bar,#verd{grid-column:1/-1}#lstage{height:calc(100dvh - 240px)}#nav{grid-column:1}#side{grid-column:2;grid-row:4/6}}
 </style>
 <main id="lab" hidden>
   <header><h2>Analysis</h2><button id="lOn" aria-pressed="true">Engine on</button><button id="lClose">Close</button></header>
   <div class="bar" role="img" id="lbar" aria-label="Win chance"><i id="lred"></i><b id="lrt"></b><span id="lbt"></span></div>
-  <div id="cands" aria-label="Best moves"></div>
+  <p id="verd" aria-live="polite"></p>
   <div id="lstage"><svg id="lboard" role="application" aria-label="Analysis board. Tap an empty hex to try a move."></svg></div>
   <div id="nav"><button data-g="first" aria-label="Start">«</button><button data-g="prev" aria-label="Previous move">‹</button><div id="lmsg" aria-live="polite"></div><button data-g="next" aria-label="Next move">›</button><button data-g="last" aria-label="End">»</button></div>
   <div id="side">
+    <div id="lines" aria-label="Engine lines"></div>
     <button class="go" id="lReview">Review the whole game</button>
     <div id="sum" hidden></div>
     <svg id="graph" role="img" aria-label="Red's win chance after each move" hidden></svg>
@@ -576,18 +582,22 @@ function digest(x,a){const g=gOf(x),n=L.cfg.n,s=turn(g),own=(a.value+1)/2,sw=g.c
 async function look(x,q,info){const w=wonAt(x);if(w!=null)return x.e={red:w?0:1,own:0,best:[],v:0,sure:1,end:1};
   const g=gOf(x),d=a=>{if(!x.e||a.visits>=x.e.v||a.status)x.e=digest(x,a);info?.()};
   const a=await Brain.go({n:L.cfg.n,board:cellsOf(g,g.moves.length),side:turn(g),lines:4,top:12,...q},d);if(a&&L)d(a);return a&&x.e}
-function goTo(x){L.cur=x;drawLab();if(!L.review)think()}
+function goTo(x){L.cur=x;L.show=null;drawLab();if(!L.review)think()}
 async function think(){const t=++ltok;Brain.stop();if(!L||!L.on)return;const x=L.cur;
   try{await look(x,{visits:30000,ms:90000,every:300},()=>{if(t===ltok)drawLab()})}catch(e){if(t===ltok)$('lmsg').textContent='The engine could not load. Check your connection.'}}
 const pc=p=>p>.995?'99+':p<.005?'<1':Math.round(p*100);
 function drawLab(){if(!L||!lv2)return;const x=L.cur,g=gOf(x),b=grid(g),s=turn(g),e=x.e,k=g.moves.length,w=wonAt(x),win=w!=null?chain(b,L.cfg.n,w):null;
   const tags=new Map();if(L.on&&e&&w==null)e.best.filter(y=>y.m!==SWAP).slice(0,5).forEach((y,i)=>tags.set(y.m,[pc(y.w),i?'k2':'k1']));
+  if(L.show&&e){const ln=e.best.find(y=>y.m===L.show)?.line;if(ln?.length){tags.clear();ln.slice(0,9).forEach((m,i)=>tags.has(m)||tags.set(m,[i+1,(s+i)%2?'k4':'k3']))}}
   lv2.set(b,{last:x.m===SWAP?[...b.keys()][0]:x.m,win,tags});$('lboard').setAttribute('class','h'+s);$('lboard').style.setProperty('--mv',`var(--p${s})`);
   const r=e?e.red:.5;$('lred').style.width=(r*100)+'%';$('lrt').textContent=e?L.names[0]+' '+pc(r)+'%':L.names[0];$('lbt').textContent=e?pc(1-r)+'% '+L.names[1]:L.names[1];
   $('lbar').setAttribute('aria-label',e?`Win chance: ${L.names[0]} ${pc(r)} percent`:'Win chance not known yet');
-  $('cands').innerHTML=w!=null?'<b>Game over</b>':!L.on?'<span>Engine off</span>':!e?'<span>Thinking</span>':e.best.slice(0,6).map(y=>`<button data-m="${y.m}"><b>${say2(y.m)}</b> <span>${pc(y.w)}%${y.line.length>1?' '+y.line.slice(1,4).map(say2).join(' '):''}</span></button>`).join('')+`<span>${e.v>=1000?(e.v/1000).toFixed(1)+'k':e.v} looks</span>`;
+  const N=L.names,lead=N[r>.5?0:1],a=Math.max(r,1-r),fair=!k&&L.cfg.sw,looks=e?.v?(e.v>=1000?(e.v/1000).toFixed(1)+'k':e.v)+' positions read':'';
+  const word=w!=null?N[w]+' wins':!L.on?'Engine off':!e?'Reading the position':fair?'Fairest openings, with swap on':e.sure?lead+' has a forced win':a>.97?lead+' is winning':a>.8?lead+' is clearly ahead':a>.6?lead+' is slightly ahead':'The position is level';
+  $('verd').innerHTML='<span></span><small></small>';$('verd').firstChild.textContent=word;$('verd').lastChild.textContent=L.on&&!fair?looks:'';
+  $('lines').innerHTML=w!=null||!L.on||!e||!e.best.length?`<p>${w!=null?'Step back to explore other moves.':L.on?'Best moves will appear here.':'Turn the engine on to see its best moves.'}</p>`:e.best.slice(0,4).map(y=>{const red=s?1-y.w:y.w;return`<div class="ln"><button class="mv" data-m="${y.m}" aria-label="Play ${say2(y.m)}">${say2(y.m)}</button><em style="background:var(--p${fair?s:red>=.5?0:1})" title="Win chance for the side to move">${pc(y.w)}%</em><span>${y.line.slice(1,8).map(say2).join(' ')||(y.m===SWAP?'take the opening tile':y.d>0?'wins by force':'')}</span>${y.line.length>2?`<button class="sh ${L.show===y.m?'on':''}" data-s="${y.m}" aria-pressed="${L.show===y.m}">Show</button>`:''}</div>`}).join('');
   const who=k?L.names[sideAt(g,k-1)]:'';
-  $('lmsg').textContent=(w!=null?L.names[w]+' has joined both sides':k?`${k}. ${who}: ${say2(x.m)}`:'Start')+(x.tag&&x.tag!=='Good'?', '+x.tag.toLowerCase():'')+(w==null&&e?.sure?'. '+L.names[r>.5?0:1]+' has a forced win':'');
+  $('lmsg').textContent=(w!=null?L.names[w]+' has joined both sides':k?`${k}. ${who}: ${say2(x.m)}`:'Start')+(x.tag&&x.tag!=='Good'?', '+x.tag.toLowerCase():'');
   const line=[...L.main],on=line.includes(x);if(!on){let y=x;const br=[];while(!L.main.includes(y)){br.unshift(y);y=y.up}line.length=L.main.indexOf(y)+1;line.push(...br)}
   let z=x;while(z.kids[0]&&(!on||z!==L.main.at(-1))){z=z.kids[0];if(!line.includes(z))line.push(z)}L.line=line;
   $('moves').innerHTML=line.slice(1).map((y,i)=>{const sd=sideAt(g,i),bad=y.tag&&!['Best','Good'].includes(y.tag);return`<button data-i="${i+1}" class="m${sd} ${y===x?'on':''} ${L.main.includes(y)?'':'br'}">${i+1} ${say2(y.m)}${bad?`<i>${y.tag}</i>`:''}</button>`}).join('')||'<p>Tap any hex to play a move, or load a game below.</p>';
@@ -607,7 +617,7 @@ $('lReview').onclick=async()=>{const l=L;if(l.review){l.review=false;Brain.stop(
   if(L!==l)return;const full=l.review;l.review=false;$('lReview').textContent='Review the whole game';judge();drawLab();think()};
 $('lboard').onclick=e=>{const c=e.target.closest?.('.c');if(c&&L)labPlay(c.dataset.m)};
 function labPlay(m){const x=L.cur,g=gOf(x);if(wonAt(x)!=null||!legal(g,m))return;let y=x.kids.find(k=>k.m===m);if(!y){y=nodeOf(m,x);x.kids.push(y);if(x===L.main.at(-1)&&L.main.length===1+pathOf(x).length)L.main.push(y)}goTo(y)}
-$('cands').onclick=e=>{const b=e.target.closest('[data-m]');if(b)labPlay(b.dataset.m)};
+$('lines').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m)labPlay(b.dataset.m);else{L.show=L.show===b.dataset.s?null:b.dataset.s;drawLab()}};
 $('nav').onclick=e=>{const a=e.target.dataset.g;if(!a||!L)return;const l=L.line||L.main,i=l.indexOf(L.cur),j=a==='first'?0:a==='last'?l.length-1:a==='prev'?i-1:i+1;if(l[j])goTo(l[j])};
 $('moves').onclick=e=>{const b=e.target.closest('[data-i]');if(b)goTo(L.line[b.dataset.i])};
 $('graph').onclick=e=>{const b=$('graph').getBoundingClientRect(),n=L.main.length-1;goTo(L.main[Math.max(0,Math.min(n,Math.round((e.clientX-b.left-8)/(b.width-16)*n)))])};

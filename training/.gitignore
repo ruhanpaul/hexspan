@@ -1,0 +1,9 @@
+data/
+teacher/
+teacher_src/
+*.so
+log_*.txt
+new.bin
+gate.json
+tmp.onnx
+__pycache__/
