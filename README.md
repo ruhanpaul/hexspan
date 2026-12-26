@@ -22,7 +22,7 @@ A two-player connection game for the browser, based on the classic board game He
 
 ## Self-training
 
-Each night, `.github/workflows/train.yml` runs one round of `training/nightly.sh`. It plays varied swap-rule games, has a larger teacher network judge the positions, trains `engine/net.bin` on them, and then plays the result against the live network. The site is updated only if the new network wins. Results are kept in `training/history.json`. To start a round by hand, or to turn it off, open the Actions tab and choose "Nightly training".
+Each night, `.github/workflows/train.yml` runs one round on GitHub's machines, never on a player's phone. Four machines play varied swap-rule games while a larger teacher network judges the positions (`collect.sh`). Two candidate networks then learn from them (`learn.sh`). The candidates play each other, and the better one plays the live network (`judge.py`). The site is updated only if the new network wins. Results are kept in `training/history.json`. To start a round by hand, or to turn it off, open the Actions tab and choose "Nightly training".
 
 ## How two-phone play works
 

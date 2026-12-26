@@ -3,49 +3,129 @@ on:
   schedule:
     - cron: '23 19 * * *'   # 00:53 in India
   workflow_dispatch:
+    inputs:
+      collect: {description: Seconds of collecting on each machine, default: '18000'}
+      learn: {description: Seconds of learning for each candidate, default: '17400'}
+      gate: {description: Size of the test matches (1 = full), default: '1'}
 permissions:
-  contents: write
-  pages: write
+  contents: read
 concurrency:
   group: training
 jobs:
-  train:
+  collect:
     runs-on: ubuntu-24.04
     timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
+        with: {ref: main}
       - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+        with: {python-version: '3.12'}
       - name: Install
         run: |
           pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
           pip install numpy onnx==1.24.0 openvino==2026.5.1 nncf==3.5.0
           which clang || (sudo apt-get update && sudo apt-get install -y clang)
-      - name: Restore earlier positions
+      - name: Restore the prepared teacher
+        id: teacher
         uses: actions/cache/restore@v4
         with:
-          path: |
-            training/data
-            training/teacher
-          key: positions-${{ github.run_id }}
-          restore-keys: positions-
+          path: training/teacher
+          key: teacher-1
       - name: Fetch the teacher
         run: |
           git init -q training/teacher_src && cd training/teacher_src
           git fetch -q --depth 1 https://github.com/Phlogistique/katahex-web 60c85b477301b84f78149f95ad348dea1226f632
           git checkout -q FETCH_HEAD
-      - name: Collect, learn and test
-        id: round
-        run: RUN=${{ github.run_number }} bash training/nightly.sh
-      - name: Save positions for next time
+      - name: Collect positions
+        run: RUN=${{ github.run_number }} PART=${{ matrix.part }} COLLECT=${{ inputs.collect || '18000' }} bash training/collect.sh
+      - name: Keep the prepared teacher
+        if: matrix.part == 1 && steps.teacher.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: |
-            training/data
-            training/teacher
-          key: positions-${{ github.run_id }}
+          path: training/teacher
+          key: teacher-1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: positions-${{ matrix.part }}
+          path: training/data/d_r*.npz
+          retention-days: 2
+          if-no-files-found: error
+  learn:
+    needs: collect
+    if: ${{ !cancelled() }}   # one machine failing does not waste the others' work
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: steady, rate: '0.0007'}
+          - {name: bold, rate: '0.0016'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy
+      - name: Restore earlier positions
+        uses: actions/cache/restore@v4
+        with:
+          path: training/data
+          key: data-${{ github.run_id }}
+          restore-keys: data-
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: positions-*
+          path: training/data
+          merge-multiple: true
+      - name: Learn
+        run: NAME=${{ matrix.name }} RATE=${{ matrix.rate }} LEARN=${{ inputs.learn || '17400' }} bash training/learn.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-${{ matrix.name }}
+          path: training/cand_*.bin
+          retention-days: 14
+          if-no-files-found: error
+      - name: Save positions for next time
+        if: matrix.name == 'steady'
+        uses: actions/cache/save@v4
+        with:
+          path: training/data
+          key: data-${{ github.run_id }}
+  judge:
+    needs: learn
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install numpy
+          which clang || (sudo apt-get update && sudo apt-get install -y clang)
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: candidate-*
+          path: training
+          merge-multiple: true
+      - name: Test the candidates
+        id: round
+        run: |
+          cd training && clang -O3 -march=native -ffast-math -shared -fPIC -o hex.so ../engine/hex.c -lm
+          GATE_SCALE=${{ inputs.gate || '1' }} python3 judge.py
       - name: Update the site if the new network won
+        if: inputs.gate == '' || inputs.gate == '1'
         run: |
           git config user.name "${{ github.repository_owner }}"
           git config user.email "${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com"
