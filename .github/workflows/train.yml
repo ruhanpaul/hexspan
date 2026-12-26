@@ -1,0 +1,53 @@
+name: Nightly training
+on:
+  schedule:
+    - cron: '23 19 * * *'   # 00:53 in India
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: training
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: |
+          pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy onnx==1.24.0 openvino==2026.5.1 nncf==3.5.0
+          which clang || (sudo apt-get update && sudo apt-get install -y clang)
+      - name: Restore earlier positions
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            training/data
+            training/teacher
+          key: positions-${{ github.run_id }}
+          restore-keys: positions-
+      - name: Fetch the teacher
+        run: |
+          git init -q training/teacher_src && cd training/teacher_src
+          git fetch -q --depth 1 https://github.com/Phlogistique/katahex-web 60c85b477301b84f78149f95ad348dea1226f632
+          git checkout -q FETCH_HEAD
+      - name: Collect, learn and test
+        id: round
+        run: RUN=${{ github.run_number }} bash training/nightly.sh
+      - name: Save positions for next time
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            training/data
+            training/teacher
+          key: positions-${{ github.run_id }}
+      - name: Update the site if the new network won
+        run: |
+          git config user.name "${{ github.repository_owner }}"
+          git config user.email "${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com"
+          git add training/history.json engine/net.bin
+          git commit -m "Training round ${{ github.run_number }}: ${{ steps.round.outputs.accepted == 'yes' && 'stronger network' || 'no change' }}"
+          git pull --rebase origin main && git push
