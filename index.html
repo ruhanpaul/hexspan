@@ -51,7 +51,10 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
 .hint{font-size:14px}
 .teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.teams>div{border-radius:14px;padding:10px;display:grid;gap:8px;align-content:start;color:var(--on)}
 .teams>div:first-child{background:var(--p0)}.teams>div:last-child{background:var(--p1)}.teams b{font:800 18px Grandstander,Rubik,sans-serif}
-.teams p{display:flex;gap:6px}.teams input{height:44px;padding:0 10px;color:var(--ink);border:0}.teams p button{flex:0 0 44px;padding:0;color:var(--ink)}.teams p button.on{color:var(--bg)}
+.teams p{display:flex;gap:6px}.teams p.bot{flex-wrap:wrap}.teams p.bot select{flex:1 0 100%}.teams p.bot button{flex:1;min-height:38px}.teams input{height:44px;padding:0 10px;color:var(--ink);border:0}.teams p button{flex:0 0 44px;padding:0;color:var(--ink)}.teams p button.on{color:var(--bg)}
+.steps{display:flex;flex-wrap:wrap;gap:8px 20px}.steps span{display:flex;align-items:center;gap:6px}.steps b{min-width:52px}.steps button{width:44px;padding:0;font-size:20px}.steps output{min-width:24px;text-align:center;font-weight:700;font-size:18px}
+.teams select{font:inherit;font-weight:500;font-size:16px;flex:1;width:100%;height:44px;border:0;border-radius:12px;padding:0 6px;background:var(--card);color:var(--ink)}
+.teams p{margin:0}.teams .join{background:none;color:var(--on);border:2px dashed currentColor;font-weight:500;padding:8px 6px}
 .teams .seat{color:var(--ink);text-align:left;padding:8px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;background:var(--card)}.teams .seat.none{background:none;color:var(--on);border:2px dashed currentColor;font-weight:500}.teams .seat small{display:block;font-weight:400;font-size:13px}.teams .seat.me{outline:3px solid var(--ink)}
 .lv{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.lv button{padding:0}
 @media(min-width:860px){#setup{grid-template-columns:1fr 1fr;padding-top:40px}#hero{position:sticky;top:40px;align-self:start}}
@@ -65,7 +68,7 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
   <section id="form">
     <button id="resume" class="go" hidden>Resume your last game</button>
     <fieldset id="plbox"><legend>Players</legend>
-      <div class="seg" id="players"><button data-v="2">Two players</button><button data-v="4">Four, in two teams</button></div>
+      <div class="seg" id="players"><button data-v="2">Two players</button><button data-v="4">Teams</button></div>
     </fieldset>
     <fieldset><legend>Where are you playing?</legend>
       <div class="seg" id="where"><button data-v="local">One phone</button><button data-v="online">Two phones</button><button data-v="bot">Computer</button></div>
@@ -81,10 +84,12 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
       <div class="row" id="thinkrow"></div>
     </fieldset>
     <fieldset id="teambox" hidden><legend>Teams</legend>
+      <div class="steps"><span><b>People</b><button data-c="h-" aria-label="One person fewer">−</button><output id="cH"></output><button data-c="h+" aria-label="One more person">+</button></span><span><b>Bots</b><button data-c="b-" aria-label="One bot fewer">−</button><output id="cB"></output><button data-c="b+" aria-label="One more bot">+</button></span></div>
       <div class="teams" id="tset"></div>
       <div class="row"><button id="tFlip">Swap teams</button><button id="tMix">Shuffle</button></div>
       <p class="hint" id="tHint" aria-live="polite"></p>
     </fieldset>
+    <p class="hint" id="tOnline" hidden>Up to 12 can play. After you create the room, people choose their teams and you can add bots at any level.</p>
     <fieldset id="namebox"><legend>Names</legend>
       <div class="row"><label class="name"><i style="background:var(--p0)"></i><input type="text" id="n0" maxlength="14" aria-label="Red player's name" placeholder="Red" autocomplete="off"></label>
       <label class="name" id="n1w"><i style="background:var(--p1)"></i><input type="text" id="n1" maxlength="14" aria-label="Blue player's name" placeholder="Blue" autocomplete="off"></label></div>
@@ -140,7 +145,7 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
 .cur .t{stroke:var(--ink);stroke-width:1.4}
 .pop{animation:pop .22s ease-out;transform-box:fill-box;transform-origin:center}@keyframes pop{from{transform:scale(.55)}}
 .r0{stroke:var(--p0)}.r1{stroke:var(--p1)}
-@media(hover:hover){.h0 .c:not(.s0,.s1):hover .t{fill:var(--h0)}.h1 .c:not(.s0,.s1):hover .t{fill:var(--h1)}}
+.mouse .h0 .c:not(.s0,.s1):hover .t{fill:var(--h0)}.mouse .h1 .c:not(.s0,.s1):hover .t{fill:var(--h1)}
 </style>
 <main id="play" hidden>
   <div id="stage"><svg id="board" tabindex="0" role="application" aria-label="Board. Arrow keys move, Enter places a tile."></svg></div>
@@ -226,7 +231,7 @@ dialog ol{padding-left:20px;margin:8px 0 0;display:grid;gap:8px}
   <li>The first unbroken chain wins. A draw is impossible.</li>
   <li>With swap on, the second player may answer the opening move by taking it. That tile changes colour and flips to its mirror hex, so it is worth the same to its new owner. Then the first player moves.</li>
   <li>With a clock, running out of time loses the game.</li>
-  <li>With four players, two play together as Red and two as Blue. Turns go Red, Blue, Red, Blue, and teammates take their team's turns alternately. A team shares one clock. If a player drops out, their teammate plays on for them.</li></ol><div class="stack"><button class="go" id="rBack">Close</button></div></dialog>
+  <li>In team games, up to 12 people and bots play as Red or Blue. Turns go Red, Blue, Red, Blue, and teammates take their team's turns in order. A team shares one clock. If a player drops out, their teammates play on for them.</li></ol><div class="stack"><button class="go" id="rBack">Close</button></div></dialog>
 
 <script>
 /* Two-phone link: a small MQTT 3.1.1 client over secure WebSockets, using free public relays.
@@ -341,17 +346,17 @@ const settle=g=>{const s=turn(g);g.clk[s]=live(g,s);g.last=now()};
 function finish(g,w,why){if(g.over)return;settle(g);g.over=[w,why];g.score[w]++;g.ask=null;g.rem=[0,0]}
 function commit(g,m,claimed){
   if(!legal(g,m))return false;
-  const s=turn(g),timed=running(g);
+  const s=turn(g),timed=running(g),before=[live(g,0),live(g,1)];
   if(timed){let left=live(g,s);if(claimed!=null)left=Math.min(Math.max(claimed,left),left+1500);
     if(left<=0){g.clk[s]=0;finish(g,1-s,'time');return false}
     g.clk[s]=g.cfg.mode==='move'?g.cfg.t[s]:left+g.cfg.inc}
-  g.moves.push(m);g.last=now();g.ask=null;
+  (g.ck??=[])[g.moves.length]=before;g.moves.push(m);g.last=now();g.ask=null;
   if(m!==SWAP&&chain(grid(g),g.cfg.n,s))finish(g,s,'line');
   return true}
 function takeBack(g,side){                       // side null: just the last move
   if(g.over||!g.moves.length)return;settle(g);
-  do g.moves.pop();while(g.moves.length&&side!=null&&turn(g)!==side);
-  if(g.cfg.mode==='move')g.clk=[...g.cfg.t];g.last=now();g.ask=null}
+  do g.moves.pop();while(g.moves.length&&(side!=null&&turn(g)!==side||botSeat(g)));thinking++;Brain.stop();
+  if(g.cfg.mode==='move')g.clk=[...g.cfg.t];else if(g.ck?.[g.moves.length])g.clk=[...g.ck[g.moves.length]];if(g.ck)g.ck.length=g.moves.length;g.last=now();g.ask=null;ghost=cur=null}
 const fresh=(cfg,first,names,score)=>({cfg,first,names,score,moves:[],over:null,clk:[...cfg.t],last:now(),paused:false,ask:null,rem:[0,0]});
 
 /* ---------- board drawing ---------- */
@@ -390,26 +395,30 @@ function makeBoard(svg,n,wide,co){
       if(e.dataset.f!==f){e.dataset.f=f;e.lastChild.innerHTML=!f?'':tg?`<text class="tg" y="2.7">${tg[0]}</text>`:`<g class="pop">${FACE[f]}</g>`}}}}}
 
 /* ---------- setup ---------- */
-const D={where:'local',n:11,sw:true,first:'0',mode:'none',A:[5,0],B:[3,0],inc:0,mvA:30,mvB:20,diff:false,n0:'',n1:'',twice:false,snd:true,level:3,think:5,pl:'2',tn:['','','','']};
+const D={where:'local',n:11,sw:true,first:'0',mode:'none',A:[5,0],B:[3,0],inc:0,mvA:30,mvB:20,diff:false,n0:'',n1:'',twice:false,snd:true,level:3,think:5,pl:'2',team:null};
 const O=Object.assign(D,load('opts')||{});
 if(!(O.n>=5&&O.n<=19))O.n=11;
+/* team line-up for one phone: s side, n name, b bot level (people have none) */
+if(!Array.isArray(O.team)||O.team.length<2)O.team=[0,0,1,1].map((s,i)=>({s,n:O.tn?.[i]||''}));
+delete O.tn;
 const PRE={game:[[1,0,0],[3,0,2],[5,0,0],[10,0,5],[15,0,10]],move:[10,20,30,60]};
 function demo(){const n=O.n,b=new Map(),mid=n>>1;let q=0,r=mid;b.set(enc(q,r),0);
   while(q<n-1){if(q%3===1&&r>0){r--;q++}else q++;b.set(enc(q,r),0)}
   for(let i=0;i<n-2;i++){const m=enc(Math.min(n-1,1+(i*2)%(n-1)),(i*3+1)%n);if(!b.has(m))b.set(m,1)}
   makeBoard($('demo'),n,true).set(b,{last:enc(0,mid)})}
 const numField=(id,l,v,a,z)=>`<label class="num">${l}<input type="number" inputmode="numeric" id="${id}" min="${a}" max="${z}" value="${v}"></label>`;
-function drawTime(){
+function drawTime(keep){
   const m=O.mode;$('presets').hidden=$('tA').hidden=$('diffw').hidden=$('timenote').hidden=m==='none';$('tB').hidden=m==='none'||!O.diff;
   if(m==='none')return;
   const who=O.diff?'Red: ':'';
   $('presets').innerHTML=PRE[m].map((p,i)=>m==='game'?`<button class="chip ${!O.diff&&O.A[0]===p[0]&&O.A[1]===p[1]&&O.inc===p[2]?'on':''}" data-i="${i}">${p[0]} min${p[2]?' + '+p[2]+'s':''}</button>`:`<button class="chip ${!O.diff&&O.mvA===p?'on':''}" data-i="${i}">${p}s</button>`).join('');
+  if(keep)return; // leave the boxes in place while someone is typing
   $('tA').innerHTML=m==='game'?numField('am',who+'Minutes',O.A[0],0,180)+numField('as',who+'Seconds',O.A[1],0,59)+numField('inc','Added per move',O.inc,0,120):numField('ma',who+'Seconds per move',O.mvA,3,900);
   $('tB').innerHTML=m==='game'?numField('bm','Blue: Minutes',O.B[0],0,180)+numField('bs','Blue: Seconds',O.B[1],0,59):numField('mb','Blue: Seconds per move',O.mvB,3,900)}
 function drawSetup(){
   const four=O.pl==='4'&&O.where!=='bot';
   for(const k of['pl','where','first','mode'])for(const b of $(k==='pl'?'players':k).children){const on=b.dataset.v===String(O[k]);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
-  const online=O.where==='online',bot=O.where==='bot';$('joinbox').hidden=!online;$('n1w').hidden=online||bot;$('botbox').hidden=!bot;if(bot)drawLevels();$('plbox').hidden=bot;$('teambox').hidden=!four||online;$('namebox').hidden=four&&!online;$('where').children[1].textContent=O.pl==='4'?'Four phones':'Two phones';if(four&&!online)drawTeams();$('labLast').hidden=!load('last');
+  const online=O.where==='online',bot=O.where==='bot';$('joinbox').hidden=!online;$('n1w').hidden=online||bot;$('botbox').hidden=!bot;if(bot)drawLevels();$('plbox').hidden=bot;$('teambox').hidden=!four||online;$('tOnline').hidden=!(four&&online);$('namebox').hidden=four&&!online;$('where').children[1].textContent=O.pl==='4'?'Own phones':'Two phones';if(four&&!online)drawTeams();$('labLast').hidden=!load('last');
   $('first').children[0].textContent=four?'Red team':online||bot?'You':'Red';$('first').children[1].textContent=four?'Blue team':online?'Friend':bot?'Computer':'Blue';
   $('n0').placeholder=online||bot?'Your name':'Red';$('start').textContent=online?'Create room':'Start game';
   $('sizes').innerHTML=[...Array(15)].map((_,i)=>i+5).map(n=>`<button class="${O.n===n?'on':''}" data-n="${n}" aria-label="${n} by ${n}" aria-pressed="${O.n===n}">${n}</button>`).join('');$('szt').textContent=O.n+'×'+O.n;
@@ -422,11 +431,11 @@ $('swap').onchange=e=>{O.sw=e.target.checked;store('opts',O)};
 $('diff').onchange=e=>{O.diff=e.target.checked;drawSetup()};
 $('n0').oninput=e=>{O.n0=e.target.value;store('opts',O)};$('n1').oninput=e=>{O.n1=e.target.value;store('opts',O)};
 $('presets').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;const p=PRE[O.mode][i];if(O.mode==='game'){O.A=[p[0],p[1]];O.B=[p[0],p[1]];O.inc=p[2]}else O.mvA=O.mvB=p;O.diff=false;drawSetup()};
-function readTime(){const v=(i,a,z,d)=>$(i)?clampN($(i).value,a,z,d):d;
+function readTime(last){const v=(i,a,z,d)=>$(i)?clampN($(i).value,a,z,d):d;
   O.A=[v('am',0,180,O.A[0]),v('as',0,59,O.A[1])];O.inc=v('inc',0,120,O.inc);O.B=[v('bm',0,180,O.B[0]),v('bs',0,59,O.B[1])];O.mvA=v('ma',3,900,O.mvA);O.mvB=v('mb',3,900,O.mvB);
-  for(const k of['A','B'])if(O[k][0]*60+O[k][1]<5)O[k]=[0,5]}
-$('tA').onchange=$('tB').onchange=()=>{readTime();drawTime();store('opts',O)};
-function config(){readTime();const ms=p=>(p[0]*60+p[1])*1000,d=O.diff;
+  if(last)for(const k of['A','B'])if(O[k][0]*60+O[k][1]<5)O[k]=[0,5]} // the shortest clock is 5 seconds, applied when the game starts
+$('tA').onchange=$('tB').onchange=e=>{const b=e.target;if(b.value!=='')b.value=clampN(b.value,+b.min,+b.max,+b.min);readTime();drawTime(true);store('opts',O)};
+function config(){readTime(true);const ms=p=>(p[0]*60+p[1])*1000,d=O.diff;
   const t=O.mode==='game'?[ms(O.A),ms(d?O.B:O.A)]:O.mode==='move'?[O.mvA*1000,(d?O.mvB:O.mvA)*1000]:[0,0];
   return{n:O.n,sw:O.sw?1:0,mode:O.mode,t,inc:O.mode==='game'?O.inc*1000:0}}
 const pickFirst=()=>O.first==='r'?Math.random()*2|0:+O.first;
@@ -437,9 +446,10 @@ const PID=pidOf(ME);
 /* team play: G.tm holds each side's players in turn order; move k belongs to seat(G,k) */
 const seat=(g,k=g.moves.length)=>{const l=g.tm[sideAt(g,k)];return l[(k>>1)%l.length]};
 const who=(g,k=g.moves.length)=>g.tm?seat(g,k).name:g.names[sideAt(g,k)];
-const isOn=pid=>role==='host'?pid===PID||now()-(TS[pid]||0)<14000:!!G.team?.P.find(p=>p.pid===pid)?.on;
+const isOn=pid=>pid[0]==='~'?true:role==='host'?pid===PID||now()-(TS[pid]||0)<14000:!!G.team?.P.find(p=>p.pid===pid)?.on;
 const mayPlay=(pid,sd)=>turn(G)===sd&&(seat(G).pid===pid||!isOn(seat(G).pid)&&G.tm[sd].some(p=>p.pid===pid));
-const mine=()=>role==='local'||(online()&&G.tm?mayPlay(PID,me):turn(G)===me);
+const botSeat=g=>!!g.tm&&seat(g).bot!=null;
+const mine=()=>role==='local'?!botSeat(G):(online()&&G.tm?mayPlay(PID,me):turn(G)===me);
 const online=()=>role==='host'||role==='guest',solo=()=>!online();
 const oppOn=()=>seen&&now()-seen<14000;
 /* an online game belongs to this tab, so it can carry on by itself if the phone reloads the page */
@@ -448,7 +458,7 @@ function save(){if(online()&&code)tab({role,code,gid,ack,chat:role==='host'?CH:n
 function show(p){$('setup').hidden=p;$('play').hidden=!p;if(p)fit();else{drawSetup();checkResume();scrollTo(0,0)}}
 function checkResume(){const s=load('game');$('resume').hidden=!(s&&(s.role==='guest'||(s.G&&!s.G.over&&(s.G.moves.length||s.role!=='local'))))}
 function reset(){lastMvCount=0;ghost=cur=rev=null;endShown=false}
-function startLocal(){role='local';me=null;reset();if(O.pl==='4'){G=fresh(config(),pickFirst(),['Red team','Blue team'],[0,0]);const n=i=>({pid:'p'+i,name:clean(O.tn[i],SEAT[i])});G.tm=[[n(0),n(1)],[n(2),n(3)]];show(true);draw();save();return}G=fresh(config(),pickFirst(),[clean(O.n0,'Red'),clean(O.n1,'Blue')],[0,0]);show(true);draw();save()}
+function startLocal(){role='local';me=null;reset();if(O.pl==='4'){G=fresh(config(),pickFirst(),['Red team','Blue team'],[0,0]);const P=O.team.map((x,i)=>({pid:(x.b!=null?'~':'p')+i,name:x.b!=null?'':clean(x.n,''),side:x.s,bot:x.b}));G.tm=[0,1].map(d=>P.filter(p=>p.side===d).map(p=>({pid:p.pid,name:dname(P,p),bot:p.bot})));show(true);draw();save();botMove();return}G=fresh(config(),pickFirst(),[clean(O.n0,'Red'),clean(O.n1,'Blue')],[0,0]);show(true);draw();save()}
 
 function startBot(){role='bot';me=0;LVi=O.level;reset();G=fresh(config(),pickFirst(),[clean(O.n0,'You'),LV[LVi].n],[0,0]);show(true);draw();save();botMove()}
 function openNet(){CH={log:[],n:0,read:{t:0,a:0}};chatShow(false);seen=0;up=false;Qe=[];seq=0;
@@ -465,7 +475,7 @@ function waitBox(){const h=role==='host',l=h&&NET.link(code);
 function toast2(t){$('netnote').textContent=t}
 /* host -> guest: the whole game, every time */
 function push(){tickN=Math.max(tickN+1,now());if(!net)return;
-  if(role==='host')net.send({...(G.team&&{t:{ph:G.team.ph,P:G.team.P.map(p=>[p.pid,label(p),p.side,isOn(p.pid)?1:0,p.ack]),ask:G.team.ask,full:G.team.full,tm:G.tm?.map(l=>l.map(p=>p.pid))}}),v:1,c:G.cfg,f:G.first,m:G.moves.join(''),o:G.over,k:[live(G,0),live(G,1)],n:G.names,s:G.score,ack,gid,ask:G.ask,rem:G.rem,i:tickN});
+  if(role==='host')net.send({...(G.team&&{t:{ph:G.team.ph,P:G.team.P.map(p=>[p.pid,label(p),p.side,isOn(p.pid)?1:0,p.ack,p.bot??-1]),ask:G.team.ask,full:G.team.full,tm:G.tm?.map(l=>l.map(p=>p.pid))}}),v:1,c:G.cfg,f:G.first,m:G.moves.join(''),o:G.over,k:[live(G,0),live(G,1)],n:G.names,s:G.score,ack,gid,ask:G.ask,rem:G.rem,i:tickN});
   else net.send({id:ME,name:clean(O.n0,''),c:CH.log.at(-1)?.n||0,i:tickN,...(Qe[0]||{k:'hb',seq:0})})}
 /* guest -> host: requests, repeated until acknowledged */
 function say(o){Qe.push({...o,seq:++seq});push()}
@@ -492,7 +502,7 @@ function fromGuest(d){
 function fromHost(d){
   if(Array.isArray(d?.chat))return chatIn(d.chat);
   if(!d||d.v!==1||!d.c)return;
-  const row=Array.isArray(d.t?.P)?d.t.P.find(p=>p[0]===PID):null;if(d.t){d.gid=row?ME:null;d.ack=row?.[4];if(!row&&d.t.full?.includes(PID)&&!G&&now()-joinAt>20000){toast2('That room already has four players.');leave();return}}
+  const row=Array.isArray(d.t?.P)?d.t.P.find(p=>p[0]===PID):null;if(d.t){d.gid=row?ME:null;d.ack=row?.[4];if(!row&&d.t.full?.includes(PID)&&!G&&now()-joinAt>20000){toast2('That room is full, or its game has already started.');leave();return}}
   if(d.gid&&d.gid!==ME){if(!G&&now()-joinAt>20000){toast2('That room already has two players.');leave()}return}
   if(d.bye){if(G?.team?.ph==='lobby'){leave();toast2('The host closed the room.');return}if(G){seen=0;toast(G.names[0]+' left the game',4000);draw()}return}
   const back=!oppOn();seen=now();
@@ -501,14 +511,14 @@ function fromHost(d){
   if(Qe.some(q=>q.k==='mv')){push();return}
   const n=clampN(d.c.n,5,19,11),ms=v=>clampN(v,0,1e8,0),mv=String(d.m||'').match(/\*\*|[0-9a-i]{2}/g)||[],was=G;
   G={cfg:{n,sw:d.c.sw?1:0,mode:['none','game','move'].includes(d.c.mode)?d.c.mode:'none',t:[ms(d.c.t?.[0]),ms(d.c.t?.[1])],inc:ms(d.c.inc)},first:d.f?1:0,moves:mv.slice(0,n*n+1),
-    over:Array.isArray(d.o)?[d.o[0]?1:0,String(d.o[1])]:null,clk:[ms(d.k?.[0]),ms(d.k?.[1])],last:now(),paused:false,names:[clean(d.n?.[0],'Red'),clean(d.n?.[1],'Blue')],score:[ms(d.s?.[0]),ms(d.s?.[1])],ask:d.ask===0||d.ask===1?d.ask:null,rem:d.rem||[0,0]};
-  if(d.t){const P=d.t.P.slice(0,4).map(p=>({pid:String(p[0]),name:clean(p[1],'Player'),side:p[2]?1:0,on:!!p[3]}));G.team={ph:d.t.ph==='play'?'play':'lobby',P,ask:Array.isArray(d.t.ask)?d.t.ask.map(String):null};me=row[2]?1:0;
+    over:Array.isArray(d.o)?[d.o[0]?1:0,String(d.o[1])]:null,clk:[ms(d.k?.[0]),ms(d.k?.[1])],last:now(),paused:false,names:[clean(d.n?.[0],'Red'),clean(d.n?.[1],'Blue')],score:[ms(d.s?.[0]),ms(d.s?.[1])],ask:(d.ask===0||d.ask===1)&&!Qe.some(q=>q.k==='yes'||q.k==='no')?d.ask:null,rem:d.rem||[0,0]};
+  if(d.t){const P=d.t.P.slice(0,MAXP).map(p=>({pid:String(p[0]),name:clean(p[1],'Player'),side:p[2]?1:0,on:!!p[3],bot:LV[p[5]]?p[5]:undefined}));G.team={ph:d.t.ph==='play'?'play':'lobby',P,ask:Array.isArray(d.t.ask)?d.t.ask.map(String):null};me=row[2]?1:0;
     if(G.team.ph==='play'&&Array.isArray(d.t.tm))G.tm=[0,1].map(i=>(d.t.tm[i]||[]).map(q=>P.find(p=>p.pid===q)||{pid:String(q),name:'Player'}));
     if(G.team.ph==='lobby'||!G.tm?.[0].length||!G.tm[1].length){closeDlg('wait');closeDlg('end');closeDlg('menu');if(!$('play').hidden)show(false);reset();drawLobby();save();return}closeDlg('lobby')}
   if(was&&was.ask===me&&G.ask==null&&G.moves.length===was.moves.length&&!G.over)toast('Undo declined');
   if($('wait').open||$('play').hidden){closeDlg('wait');show(true);save()}
   if(!was||back||was.moves.length!==G.moves.length||was.cfg.n!==n||!!was.over!==!!G.over||was.ask!==G.ask||was.rem+''!==G.rem+''||JSON.stringify(was.team)!==JSON.stringify(G.team))draw()}
-function changed(){if(G?.team?.ph==='lobby'&&role==='host'){drawLobby();save();push();return}draw();save();if(role==='host')push();if(role==='bot')botMove();if(G&&G.over)store('last',{cfg:G.cfg,first:G.first,moves:G.moves,names:G.names})}
+function changed(){if(G?.team?.ph==='lobby'&&role==='host'){drawLobby();save();push();return}draw();save();if(role==='host')push();if(role!=='guest')botMove();if(G&&G.over)store('last',{cfg:G.cfg,first:G.first,moves:G.moves,names:G.names})}
 function rematch(){if(solo()||G.team||(G.rem[0]&&G.rem[1])){const o=G;reset();G=fresh(o.cfg,1-o.first,o.names,o.score);if(o.team)G.team=o.team;if(o.tm)G.tm=o.tm;closeDlg('end')}}
 function leave(){thinking++;chatShow(false);Brain.stop();if(role==='guest'&&net){Qe=[];say({k:'bye'})}
   if(role==='host'&&net&&G&&(gid||G.team))net.send({v:1,c:G.cfg,gid,bye:1,i:Math.max(tickN+1,now())});
@@ -540,7 +550,7 @@ function clocks(){if(!G)return;const t=turn(G);
     p.children[1].textContent=timed?fmt(l):'';p.children[1].hidden=!timed;
     p.classList.toggle('low',timed&&!G.over&&t===s&&running(G)&&l<10000);
     let txt=G.over?(G.over[0]===s?'Won':''):t===s?(!online()&&role==='bot'&&s!==me?(botNote||'Thinking'):role!=='local'&&s===me?'Your turn':'To move'):'';
-    if(G.tm&&!G.over){const k=G.moves.length+(t===s?0:1),p=seat(G,k),q=G.tm[s].length>1?seat(G,k+2).name:'',you=online()&&p.pid===PID;txt=t===s?(you?'Your turn':'To move'):you?'You are next':'Next';if(online()&&t===s&&!you&&mine())txt='Away: you play';else if(role==='guest'&&!oppOn())txt='Host away';else if(online()&&!isOn(p.pid))txt='Away';if(q)txt+=', then '+q}
+    if(G.tm&&!G.over){const k=G.moves.length+(t===s?0:1),p=seat(G,k),q=G.tm[s].length>1?seat(G,k+2).name:'',you=online()&&p.pid===PID;txt=t===s?(p.bot!=null?(botNote||'Thinking'):you?'Your turn':'To move'):you?'You are next':'Next';if(p.bot!=null);else if(online()&&t===s&&!you&&mine())txt='Away: you play';else if(role==='guest'&&!oppOn())txt='Host away';else if(online()&&!isOn(p.pid))txt='Away';if(q)txt+=', then '+q}
     else if(online()&&s!==me&&!oppOn()&&!G.over)txt='Reconnecting';
     if(online()&&s===me&&!up)txt='No connection';
     if(G.score[0]+G.score[1])txt=(txt?txt+', ':'')+G.score[s]+(G.score[s]===1?' win':' wins');
@@ -556,7 +566,7 @@ function draw(){
   const A=[];
   if(G.over){A.push(['Rematch','again','go'],['row',[['‹','prev','sq'],['›','next','sq']]])}
   else{if(canSwap(G)&&mine())A.push(['Swap','swap','go']);
-    if(G.moves.length&&(role==='local'||G.moves.some((m,i)=>sideAt(G,i)===me)))A.push([online()&&G.ask===me?'Undo asked':'Undo','undo',''])}
+    if(G.moves.length&&(role==='local'||G.moves.some((m,i)=>sideAt(G,i)===me)))A.push([online()&&(G.ask===me||Qe.some(q=>q.k==='undo'))?'Undo asked':'Undo','undo',''])}
   const sig=JSON.stringify(A);if($('act').dataset.sig!==sig){$('act').dataset.sig=sig;
     const mk=([t,a,c])=>`<button data-a="${a}" class="${c}"${a==='prev'?' aria-label="Previous move"':a==='next'?' aria-label="Next move"':''}>${t}</button>`;
     $('act').innerHTML=A.map(x=>x[0]==='row'?`<div class="row">${x[1].map(mk).join('')}</div>`:mk(x)).join('')}
@@ -569,36 +579,53 @@ function draw(){
   clocks();chatDraw()}
 $('act').onclick=e=>{const a=e.target.dataset.a;if(!a||!G)return;
   if(a==='swap')place(SWAP);
-  if(a==='undo'){ghost=null;if(solo()){thinking++;Brain.stop();takeBack(G,role==='bot'?me:null);changed()}else if(G.ask==null){if(role==='host')G.ask=me,changed();else say({k:'undo'});toast('Asked '+(G.tm?'the other team':G.names[1-me])+' for an undo')}}
+  if(a==='undo'){ghost=null;if(solo()){thinking++;Brain.stop();takeBack(G,role==='bot'?me:null);changed()}else if(G.ask==null&&!Qe.some(q=>q.k==='undo'||q.k==='mv')){if(role==='host')askUndo(me),changed();else{say({k:'undo'});draw()}if(G.ask===me||role==='guest')toast('Asked '+(G.tm?'the other team':G.names[1-me])+' for an undo')}}
   if(a==='again')again();
   if(a==='prev'){rev=Math.max(0,(rev??G.moves.length)-1);draw()}
   if(a==='next'){rev=Math.min(G.moves.length,(rev??G.moves.length)+1);if(rev===G.moves.length)rev=null;draw()}};
 function again(){if(solo()){rematch();changed()}else if(role==='host'){if(G.team&&!G.over)return;G.rem[0]=1;rematch();changed()}else{G.rem=[G.rem[0],1];say({k:'again'});draw()}}
 
-/* ---------- four players, two teams ---------- */
-let pick=null;
-const SEAT=['Red 1','Red 2','Blue 1','Blue 2'];
-/* a player's typed name, or their team and place */
-const label=p=>p.name||(p.side?'Blue ':'Red ')+(G.team.P.filter(x=>x.side===p.side).indexOf(p)+1);
-function drawTeams(){const row=i=>`<p><input type="text" id="tn${i}" maxlength="14" value="${(O.tn[i]||'').replace(/[&<"]/g,c=>'&#'+c.charCodeAt(0)+';')}" placeholder="${SEAT[i]}" aria-label="Name of ${SEAT[i]}" autocomplete="off"><button data-p="${i}" class="${pick===i?'on':''}" aria-label="Swap ${SEAT[i]}" aria-pressed="${pick===i}">⇄</button></p>`;
-  $('tset').innerHTML=`<div><b>Red team</b>${row(0)+row(1)}</div><div><b>Blue team</b>${row(2)+row(3)}</div>`;
-  $('tHint').textContent=pick===null?'Tap ⇄ on two players to swap them. The upper player in each team goes first.':'Now tap ⇄ on the player to swap with.'}
-$('tset').oninput=e=>{O.tn[+e.target.id.slice(2)]=e.target.value;store('opts',O)};
-$('tset').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const i=+b.dataset.p;if(pick===null)pick=i;else{if(pick!==i){[O.tn[pick],O.tn[i]]=[O.tn[i],O.tn[pick]]}pick=null}drawTeams();store('opts',O)};
-$('tFlip').onclick=()=>{pick=null;O.tn=[O.tn[2],O.tn[3],O.tn[0],O.tn[1]];drawTeams();store('opts',O)};
+/* ---------- team games: any number of people and bots, Red against Blue ---------- */
+const MAXP=12;let pick=null;
+/* what to call a player: their typed name, a bot's level, or team colour and number */
+function dname(P,p){if(p.bot!=null){const same=P.filter(x=>x.bot===p.bot);return LV[p.bot].n+' bot'+(same.length>1?' '+(same.indexOf(p)+1):'')}
+  return p.name||(p.side?'Blue ':'Red ')+(P.filter(x=>x.side===p.side&&x.bot==null).indexOf(p)+1)}
+const label=p=>dname(G.team.P,p);
+const levelList=(v,attr)=>`<select ${attr}>${LV.map((l,i)=>`<option value="${i}"${i===v?' selected':''}>Bot: ${l.n}</option>`).join('')}</select>`;
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-$('tMix').onclick=()=>{pick=null;mix(O.tn);drawTeams();store('opts',O)};
 
+/* one phone */
+function drawTeams(){const A=O.team,V=A.map(x=>({side:x.s,bot:x.b,name:''})),esc=t=>String(t||'').replace(/[&<"]/g,c=>'&#'+c.charCodeAt(0)+';');
+  const row=(x,i)=>`<p class="${x.b!=null?'bot':''}">${x.b!=null?levelList(x.b,`data-lv="${i}" aria-label="Bot level"`):`<input type="text" id="tn${i}" data-nm="${i}" maxlength="14" value="${esc(x.n)}" placeholder="${dname(V,V[i])}" aria-label="Name of ${dname(V,V[i])}" autocomplete="off">`}<button data-p="${i}" class="${pick===i?'on':''}" aria-label="Swap ${dname(V,V[i])}" aria-pressed="${pick===i}">⇄</button></p>`;
+  $('tset').innerHTML=[0,1].map(s=>`<div><b>${s?'Blue':'Red'} team</b>${A.map((x,i)=>x.s===s?row(x,i):'').join('')}${pick!==null&&A[pick].s!==s&&A.filter(x=>x.s!==s).length>1?`<button class="join" data-to="${s}">Move here</button>`:''}</div>`).join('');
+  const h=A.filter(x=>x.b==null).length,b=A.length-h;$('cH').textContent=h;$('cB').textContent=b;
+  for(const e of document.querySelectorAll('[data-c]')){const k=e.dataset.c;e.disabled=k[1]==='+'?A.length>=MAXP:A.length<=2||(k[0]==='h'?h<2:b<1)}
+  $('tHint').textContent=pick===null?'Tap ⇄ to swap or move a player. Each team takes its turns from top to bottom.':'Now tap ⇄ on the player to swap with, or Move here.'}
+const teamSave=()=>{pick=null;drawTeams();store('opts',O)};
+document.querySelector('.steps').onclick=e=>{const k=e.target.dataset?.c;if(!k)return;const A=O.team,n=s=>A.filter(x=>x.s===s).length,bot=k[0]==='b';
+  if(k[1]==='+'){if(A.length<MAXP)A.push(bot?{s:n(0)<=n(1)?0:1,b:O.level}:{s:n(0)<=n(1)?0:1,n:''})}
+  else{const ok=(x,big)=>(x.b!=null)===bot&&n(x.s)>1&&(!big||n(x.s)>=n(1-x.s));let i=A.length-1;while(i>=0&&!ok(A[i],true))i--;if(i<0){i=A.length-1;while(i>=0&&!ok(A[i]))i--}if(i>=0)A.splice(i,1)}
+  teamSave()};
+$('tset').oninput=e=>{const i=e.target.dataset.nm;if(i!=null){O.team[i].n=e.target.value;store('opts',O)}};
+$('tset').onchange=e=>{const i=e.target.dataset.lv;if(i!=null){O.team[i].b=+e.target.value;teamSave()}};
+$('tset').onclick=e=>{const A=O.team,m=e.target.closest('[data-to]'),b=e.target.closest('[data-p]');
+  if(m&&pick!==null){const x=A.splice(pick,1)[0];x.s=+m.dataset.to;A.push(x);teamSave();return}
+  if(!b)return;const i=+b.dataset.p;if(pick===null){pick=i;drawTeams();return}
+  if(pick!==i){const s=A[i].s;A[i].s=A[pick].s;A[pick].s=s;[A[i],A[pick]]=[A[pick],A[i]]}teamSave()};
+$('tFlip').onclick=()=>{O.team.forEach(x=>x.s=1-x.s);teamSave()};
+$('tMix').onclick=()=>{mix(O.team).forEach((x,i)=>x.s=i%2);teamSave()};
+
+/* own phones */
 const team=(P,s)=>P.filter(p=>p.side===s);
-/* move a player to a side with room; swap two players' places */
-function sit(p,s){const T=G.team;if(p.side===s||team(T.P,s).length>1)return false;p.side=s;T.P=[...T.P.filter(x=>x!==p),p];T.ask=null;return true}
+function sit(p,s){const T=G.team;if(p.side===s)return false;p.side=s;T.P=[...T.P.filter(x=>x!==p),p];T.ask=null;return true}
 function trade(a,b){const P=G.team.P,x=P.find(p=>p.pid===a),y=P.find(p=>p.pid===b);G.team.ask=null;if(!x||!y)return;const i=P.indexOf(x),j=P.indexOf(y),s=x.side;x.side=y.side;y.side=s;P[i]=y;P[j]=x}
 function mySide(){me=G.team.P.find(p=>p.pid===PID)?.side??0}
+/* an undo needs the other team's agreement, unless only bots are there to ask */
+function askUndo(s){if(G.over||!G.moves.length||G.ask!=null)return;if(G.tm&&G.tm[1-s].every(p=>p.bot!=null))takeBack(G,s);else G.ask=s}
 /* host: a message from one of the players */
 function teamIn(d){const T=G.team,pid=pidOf(d.id),lobbyNow=T.ph==='lobby';let p=T.P.find(x=>x.id===d.id),news=false;
-  if(!p){const gone=T.P.length>3?T.P.find(x=>x.pid!==PID&&!isOn(x.pid)):null;
-    if(T.P.length>3&&!gone||!lobbyNow&&!gone&&!T.P.some(x=>!isOn(x.pid))){if(!T.full.includes(pid)){T.full=[...T.full.slice(-5),pid];push()}return}
-    const out=gone||(!lobbyNow?T.P.find(x=>x.pid!==PID&&!isOn(x.pid)):null);
+  if(!p){const room=lobbyNow&&T.P.length<MAXP,out=room?null:T.P.find(x=>x.bot==null&&x.pid!==PID&&!isOn(x.pid)); // when there is no room, a newcomer can take the place of someone who has gone
+    if(!room&&!out){if(!T.full.includes(pid)){T.full=[...T.full.slice(-7),pid];push()}return}
     if(out){const old=out.pid;out.id=d.id;out.pid=pid;out.ack=0;if(G.tm)for(const l of G.tm)for(const q of l)if(q.pid===old)q.pid=pid;p=out}
     else{p={id:d.id.slice(0,20),pid,name:'',side:team(T.P,0).length<=team(T.P,1).length?0:1,ack:0};T.P.push(p)}
     T.full=T.full.filter(x=>x!==pid);p.name=clean(d.name,'');toast(label(p)+' joined');news=true}
@@ -607,34 +634,46 @@ function teamIn(d){const T=G.team,pid=pidOf(d.id),lobbyNow=T.ph==='lobby';let p=
   const q=+d.seq||0;if(q>p.ack){p.ack=q;news=true;const s=p.side,k=d.k;
     if(k==='chat')chatAdd(pid,d.to,d.x);
     else if(k==='seat'&&lobbyNow)sit(p,d.s?1:0);
-    else if(k==='trade'&&lobbyNow&&T.P.some(x=>x.pid===d.to&&x!==p))T.ask=[pid,String(d.to)];
+    else if(k==='trade'&&lobbyNow&&T.P.some(x=>x.pid===d.to&&x!==p&&x.bot==null))T.ask=[pid,String(d.to)];
     else if(k==='tyes'&&T.ask?.[1]===pid)trade(...T.ask);
     else if(k==='tno'&&T.ask?.includes(pid))T.ask=null;
-    else if(k==='bye'){TS[pid]=0;if(lobbyNow){T.P=T.P.filter(x=>x!==p);T.ask=null}else toast(label(p)+' left. Their teammate can play on')}
+    else if(k==='bye'){TS[pid]=0;if(lobbyNow){T.P=T.P.filter(x=>x!==p);T.ask=null}else toast(label(p)+' left. Their team can play on')}
     else if(!lobbyNow){
       if(k==='mv'){if(mayPlay(pid,s)&&d.at===G.moves.length)commit(G,String(d.m),Number.isFinite(d.left)?d.left:null)}
       else if(k==='resign')finish(G,1-s,'resign');
-      else if(k==='undo'){if(!G.over&&G.moves.length&&G.ask==null)G.ask=s}
+      else if(k==='undo')askUndo(s);
       else if(k==='yes'){if(G.ask===1-s)takeBack(G,1-s)}
       else if(k==='no'){if(G.ask===1-s)G.ask=null}}}
   mySide();if(news)changed()}
-function drawLobby(){if(!G?.team)return;const T=G.team,host=role==='host',P=T.P;mySide();closeDlg('wait');
-  $('loC').textContent=code;$('loP').textContent=host?'Share the invite. Start when everyone is on the right team.':'The host starts the game when everyone is ready.';
-  $('loS').textContent=!up?'Connecting':`${P.length} of 4 players here. Tap an empty place to move, or a player to ask them to swap.`;
-  const box=$('loT');box.textContent='';for(const s of[0,1]){const d=document.createElement('div'),b=document.createElement('b');b.textContent=s?'Blue team':'Red team';d.append(b);
-    const l=team(P,s);for(let i=0;i<2;i++){const p=l[i],e=document.createElement('button');e.className='seat'+(p?p.pid===PID?' me':'':' none');e.dataset[p?'pid':'side']=p?p.pid:s;e.textContent=p?label(p)+(p.pid===PID?' (you)':''):'Empty place';
-      if(p&&p.pid!==PID&&!isOn(p.pid)){const m=document.createElement('small');m.textContent='Away';e.append(m)}else if(p&&T.ask?.[0]===PID&&T.ask[1]===p.pid){const m=document.createElement('small');m.textContent='Asked to swap';e.append(m)}
-      e.disabled=!p&&s===me;d.append(e)}box.append(d)}
+function drawLobby(){if(!G?.team)return;const T=G.team,host=role==='host',P=T.P,full=P.length>=MAXP;mySide();closeDlg('wait');
+  $('loC').textContent=code;$('loP').textContent=host?'Share the invite, add bots if you like, and start when the teams are ready.':'The host starts the game when everyone is ready.';
+  $('loS').textContent=!up?'Connecting':`${P.length} ${P.length===1?'player':'players'} here, ${full?'no more room':'room for '+(MAXP-P.length)+' more'}. Tap a player to ask them to swap places.`;
+  const sig=JSON.stringify([T.ask,host,full,P.map(p=>[p.pid,label(p),p.side,p.bot,isOn(p.pid)])]),box=$('loT');
+  if(box.dataset.sig!==sig||!$('lobby').open){box.dataset.sig=sig;box.textContent=''; // rebuilt only when something changed, so an open level list stays open
+    const add=(d,cls,text,data)=>{const e=document.createElement('button');e.className=cls;e.textContent=text;Object.assign(e.dataset,data);d.append(e);return e};
+    for(const s of[0,1]){const d=document.createElement('div'),b=document.createElement('b');b.textContent=(s?'Blue':'Red')+' team';d.append(b);
+      for(const p of team(P,s)){
+        if(p.bot!=null&&host){const l=document.createElement('p');l.className='bot';l.innerHTML=levelList(p.bot,`data-lv="${p.pid}" aria-label="Bot level"`);add(l,'','⇄',{mv:p.pid}).setAttribute('aria-label','Move this bot to the other team');add(l,'','✕',{rm:p.pid}).setAttribute('aria-label','Remove this bot');d.append(l);continue}
+        const e=add(d,'seat'+(p.pid===PID?' me':''),label(p)+(p.pid===PID?' (you)':''),{pid:p.pid});if(p.bot!=null)e.disabled=true;
+        const note=!isOn(p.pid)&&p.pid!==PID?'Away':T.ask?.[0]===PID&&T.ask[1]===p.pid?'Asked to swap':'';if(note){const m=document.createElement('small');m.textContent=note;e.append(m)}}
+      if(s!==me)add(d,'join','Join this team',{side:s});if(host&&!full)add(d,'join','+ Add bot',{bot:s});box.append(d)}}
   const mineAsk=T.ask?.[1]===PID;$('loAsk').hidden=!mineAsk;if(mineAsk)$('loAskP').textContent=(x=>x?label(x):'A player')(P.find(p=>p.pid===T.ask[0]))+' would like to swap places with you.';
-  const ok=team(P,0).length&&team(P,1).length;$('loGo').hidden=$('loMix').hidden=!host;$('loGo').disabled=!ok;$('loGo').textContent=P.length>3?'Start game':ok?`Start with ${P.length} players`:'Each team needs a player';
-  $('loShare').hidden=P.length>3;openDlg('lobby')}
+  const ok=team(P,0).length&&team(P,1).length;$('loGo').hidden=$('loMix').hidden=!host;$('loGo').disabled=!ok;$('loGo').textContent=ok?`Start with ${P.length} players`:'Each team needs a player';
+  $('loShare').hidden=full;openDlg('lobby')}
 /* what a tap in the lobby does: the host acts at once, others ask the host's phone */
 function lobbyDo(o){if(role==='guest'){say(o);return}const p=G.team.P.find(x=>x.pid===PID),T=G.team;
   if(o.k==='seat')sit(p,o.s);if(o.k==='trade')T.ask=[PID,o.to];if(o.k==='tyes'&&T.ask)trade(...T.ask);if(o.k==='tno')T.ask=null;mySide();changed()}
-$('loT').onclick=e=>{const b=e.target.closest('.seat');if(!b)return;if(b.dataset.side!=null)lobbyDo({k:'seat',s:+b.dataset.side});else if(b.dataset.pid!==PID)lobbyDo({k:'trade',to:b.dataset.pid})};
+let botId=0;
+$('loT').onclick=e=>{const b=e.target.closest('button');if(!b||!G?.team)return;const D=b.dataset,T=G.team,bot=x=>T.P.find(p=>p.pid===x);
+  if(D.side!=null)lobbyDo({k:'seat',s:+D.side});
+  else if(D.bot!=null){if(T.P.length<MAXP){do botId++;while(bot('~'+botId));T.P.push({pid:'~'+botId,name:'',side:+D.bot,ack:0,bot:O.level});changed()}}
+  else if(D.mv){sit(bot(D.mv),1-bot(D.mv).side);changed()}
+  else if(D.rm){T.P=T.P.filter(p=>p.pid!==D.rm);changed()}
+  else if(D.pid&&D.pid!==PID)lobbyDo({k:'trade',to:D.pid})};
+$('loT').onchange=e=>{const p=G.team.P.find(x=>x.pid===e.target.dataset.lv);if(p){p.bot=+e.target.value;changed()}};
 $('loYes').onclick=()=>lobbyDo({k:'tyes'});$('loNo').onclick=()=>lobbyDo({k:'tno'});
-$('loMix').onclick=()=>{const T=G.team,s=mix(T.P.map((_,i)=>i%2));mix(T.P).forEach((p,i)=>p.side=s[i]);T.ask=null;mySide();changed()};
-$('loGo').onclick=()=>{const T=G.team;if(!team(T.P,0).length||!team(T.P,1).length)return;T.ph='play';T.ask=null;G.tm=[0,1].map(s=>team(T.P,s).map(p=>({pid:p.pid,name:label(p)})));G.last=now();mySide();closeDlg('lobby');show(true);changed()};
+$('loMix').onclick=()=>{const T=G.team;mix(T.P).forEach((p,i)=>p.side=i%2);T.ask=null;mySide();changed()};
+$('loGo').onclick=()=>{const T=G.team;if(!team(T.P,0).length||!team(T.P,1).length)return;T.ph='play';T.ask=null;G.tm=[0,1].map(s=>team(T.P,s).map(p=>({pid:p.pid,name:label(p),bot:p.bot})));G.last=now();mySide();closeDlg('lobby');show(true);changed()};
 $('loShare').onclick=e=>$('wCopy').onclick(e);$('loLeave').onclick=()=>leave();$('lobby').oncancel=e=>e.preventDefault();
 setInterval(()=>{if($('lobby').open&&G?.team)drawLobby()},2000);
 
@@ -646,20 +685,20 @@ const chatText=x=>String(x??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202
 const canRead=(m,pid)=>!m.r||m.r.includes(pid);
 function chatAdd(pid,to,x){x=chatText(x);if(!x)return;const T=G.team?.P,p=T?.find(q=>q.pid===pid),s=T?p?.side??0:pid===PID?0:1;
   CH.log.push({n:++CH.n,p:pid,w:p?label(p):G.names[s],s,t:to==='t'&&T?1:0,x,r:to==='t'&&T?T.filter(q=>q.side===s).map(q=>q.pid):null});CH.log=CH.log.slice(-80);
-  if(T)T.forEach(q=>q.pid!==PID&&chatSend(q.id,q.pid,CH.got?.[q.pid]||0));else if(gid)chatSend(gid,pidOf(gid),CH.got?.[pidOf(gid)]||0);save();chatDraw()}
+  if(T)T.forEach(q=>q.pid!==PID&&q.bot==null&&chatSend(q.id,q.pid,CH.got?.[q.pid]||0));else if(gid)chatSend(gid,pidOf(gid),CH.got?.[pidOf(gid)]||0);save();chatDraw()}
 function chatSend(id,pid,after){const l=CH.log.filter(m=>m.n>after&&canRead(m,pid)).slice(-30);if(l.length){tickN=Math.max(tickN+1,now());net?.to?.(id,{i:tickN,chat:l.map(m=>[m.n,m.p,m.w,m.s,m.t,m.x])})}}
 /* every few seconds each phone says what it already has; send only what it is missing */
 function chatSync(d){const pid=pidOf(d.id),c=+d.c||0;if(G.team?!G.team.P.some(p=>p.pid===pid):d.id!==gid)return;(CH.got??={})[pid]=c;chatSend(d.id,pid,c)}
 function chatIn(l){let k=0;for(const m of l.slice(0,30)){if(!Array.isArray(m)||CH.log.some(q=>q.n===+m[0]))continue;CH.log.push({n:+m[0]||0,p:String(m[1]),w:clean(m[2],'Player'),s:m[3]?1:0,t:m[4]?1:0,x:chatText(m[5])});k++}
   if(k){CH.log.sort((a,b)=>a.n-b.n);CH.log=CH.log.slice(-80);chatDraw()}}
-const hasMate=()=>!!G?.tm&&G.tm[me]?.length>1,forTab=k=>CH.log.filter(m=>canRead(m,PID)&&(k==='t')===!!m.t),fresh_=k=>forTab(k).filter(m=>m.n>CH.read[k]&&m.p!==PID).length;
+const hasMate=()=>!!G?.tm&&G.tm[me]?.filter(p=>p.bot==null).length>1,forTab=k=>CH.log.filter(m=>canRead(m,PID)&&(k==='t')===!!m.t),fresh_=k=>forTab(k).filter(m=>m.n>CH.read[k]&&m.p!==PID).length;
 function chatDraw(){const on=online()&&!!G&&!$('play').hidden;$('chatBtn').hidden=!on;if(!on){$('chat').hidden=true;return}
   const teams=!!G.tm,mate=hasMate();if(!teams)chatTab='a';const open=!$('chat').hidden;if(open)CH.read[chatTab]=CH.log.at(-1)?.n||0;
   const k=fresh_('a')+fresh_('t');$('chatN').hidden=!k;$('chatN').textContent=k>9?'9+':k;$('chatBtn').setAttribute('aria-label',k?`Chat, ${k} unread`:'Chat');if(!open)return;
   $('chatTabs').hidden=!teams;$('chatT').hidden=teams;$('chatT').textContent=teams?'':'Chat with '+G.names[1-me];for(const b of $('chatTabs').children){const t=b.dataset.t,u=fresh_(t);b.classList.toggle('on',t===chatTab);b.setAttribute('aria-pressed',t===chatTab);b.textContent=(t==='t'?'My team':'Everyone')+(u?` (${u})`:'')}
   $('chatI').placeholder=chatTab==='t'?'Message your team':teams?'Message everyone':'Message';
   const l=forTab(chatTab),sig=chatTab+l.map(m=>m.n).join();if($('chatL').dataset.sig===sig)return;$('chatL').dataset.sig=sig;$('chatL').textContent='';
-  if(!l.length){const p=document.createElement('p');p.textContent=chatTab==='t'?(mate?'Only your teammate will see messages here.':'You have no teammate in this game.'):'No messages yet.';$('chatL').append(p)}
+  if(!l.length){const p=document.createElement('p');p.textContent=chatTab==='t'?(mate?'Only your teammate will see messages here.':'There is nobody else on your team to read this.'):'No messages yet.';$('chatL').append(p)}
   for(const m of l){const d=document.createElement('div'),b=document.createElement('b');d.className='m'+m.s;b.textContent=m.p===PID?'You':m.w;d.append(b,m.x);$('chatL').append(d)}
   $('chatL').scrollTop=1e6}
 function chatShow(v){$('chat').hidden=!v;$('chatL').dataset.sig='';if(v){if(hasMate()&&!fresh_('a'))chatTab='t';else if(fresh_('a')&&!fresh_('t'))chatTab='a';chatDraw();chatFit()}else chatDraw()}
@@ -704,13 +743,22 @@ async function pickMove(g,lv){
   const M=a.moves;if(!M.length)return null;if(a.quick!=null)return mvOf(n,a.quick);if(lv.T<1.5&&M[0].d>0)return mvOf(n,M[0].m);
   if(!lv.T)return mvOf(n,M[0].m);
   const w=M.map(x=>(lv.v>1?x.n:x.p)**(1/lv.T)*(x.d<0?.01:1));let z=Math.random()*w.reduce((x,y)=>x+y,0),i=0;while(i<w.length-1&&(z-=w[i])>0)i++;return mvOf(n,M[i].m)}
+/* the level that should play now, or null when a person should. Only one phone runs the bots: this one, or the host's */
+function botNow(){if(!G||G.over||G.paused||role==='guest')return null;if(role==='bot')return turn(G)===me?null:LVi;
+  if(!G.tm||G.team&&G.team.ph!=='play')return null;const p=seat(G);if(p.bot!=null)return p.bot;
+  if(role==='host'&&!isOn(p.pid)){const l=G.tm[turn(G)];if(!l.some(q=>q.bot==null&&isOn(q.pid)))return l.find(q=>q.bot!=null)?.bot??null} // everyone on that side is away: a bot teammate steps in
+  return null}
+let botBusy=null;
 async function botMove(){
-  if(role!=='bot'||!G||G.over||G.paused||turn(G)===me)return;
+  const L0=botNow();if(L0==null)return;if(botBusy&&botBusy.g===G&&botBusy.k===G.moves.length&&botBusy.t===thinking)return;
+  const b=botBusy={g:G,k:G.moves.length,t:thinking+1};try{await botPlay(L0)}finally{if(botBusy===b)botBusy=null}}
+setInterval(()=>{if(!botBusy&&online()&&!$('play').hidden)botMove()},1500);
+async function botPlay(L0){
   const t=++thinking,g=G,k=G.moves.length,t0=now();let m;
-  try{m=await pickMove(g,LV[LVi])}catch(e){if(t===thinking){botNote='Could not load';clocks();toast('The computer player needs an internet connection the first time.',4000)}return}
+  try{m=await pickMove(g,LV[L0])}catch(e){if(t===thinking){botNote='Could not load';clocks();toast('The computer player needs an internet connection the first time.',4000)}return}
   await wait(Math.max(0,500-(now()-t0)));
   if(t!==thinking||G!==g||g.over||g.paused||g.moves.length!==k||!m)return;
-  commit(g,m);if(m===SWAP)toast(g.names[1-me]+' took the opening tile');changed()}
+  commit(g,m);if(m===SWAP)toast((g.tm?who(g,1):g.names[1-me])+' took the opening tile');changed()}
 
 /* ---------- analysis board ---------- */
 let L=null,lv2=null,ltok=0;
@@ -792,7 +840,7 @@ addEventListener('keydown',e=>{if(!L||/INPUT/.test(e.target.tagName))return;cons
 function openDlg(i){if(!$(i).open)$(i).showModal()}
 function closeDlg(i){if($(i).open)$(i).close()}
 let tt;function toast(t,ms=1900){if($('play').hidden){toast2(t);return}$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),ms)}
-function pause(v){if(!G||!solo()||G.over)return;if(v&&!G.paused){settle(G);G.paused=true;if(role==='bot'){thinking++;Brain.stop()}}else if(!v&&G.paused){G.paused=false;G.last=now();botMove()}save()}
+function pause(v){if(!G||!solo()||G.over)return;if(v&&!G.paused){settle(G);G.paused=true;thinking++;Brain.stop()}else if(!v&&G.paused){G.paused=false;G.last=now();botMove()}save()}
 $('menuBtn').onclick=()=>{pause(true);const c=G.cfg,m=ms=>ms%60000?ms/1000+' s':ms/60000+' min',t=c.t[0]===c.t[1]?m(c.t[0]):'Red '+m(c.t[0])+', Blue '+m(c.t[1]);
   $('menuT').textContent=solo()&&c.mode!=='none'&&!G.over?'Paused':'Menu';
   $('menuInfo').textContent=`${c.n}×${c.n} board, swap ${c.sw?'on':'off'}, ${c.mode==='none'?'no clock':c.mode==='game'?t+(c.inc?' plus '+c.inc/1000+' s per move':''):t+' per move'}.`+(online()?' Room '+code+'.':'');
@@ -803,8 +851,8 @@ $('mResign').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b
   if(role==='guest')say({k:'resign'});else{finish(G,1-(me??turn(G)),'resign');changed()}};
 $('mQuit').onclick=()=>{if(solo()&&!G.over){closeDlg('menu');pause(true);save();G=null;show(false)}else leave()};
 $('eAgain').onclick=again;$('eTeam').onclick=()=>{if(role==='local'){leave();$('teambox').scrollIntoView({block:'center'});return}reset();closeDlg('end');const o=G;G=fresh(o.cfg,1-o.first,o.names,[0,0]);G.team={...o.team,ph:'lobby',ask:null};show(false);changed()};$('eLab').onclick=()=>{const g=G;closeDlg('end');openLab({cfg:g.cfg,first:g.first,moves:[...g.moves],names:g.names},true)};$('eView').onclick=()=>closeDlg('end');$('eNew').onclick=leave;
-$('aYes').onclick=()=>{closeDlg('ask');if(role==='host'){takeBack(G,1-me);changed()}else{G.ask=null;say({k:'yes'})}};
-$('aNo').onclick=()=>{closeDlg('ask');G.ask=null;if(role==='host')changed();else say({k:'no'})};
+$('aYes').onclick=()=>{closeDlg('ask');if(!G||G.ask!==1-me)return;if(role==='host'){takeBack(G,1-me);changed()}else{G.ask=null;say({k:'yes'});draw()}};
+$('aNo').onclick=()=>{closeDlg('ask');if(!G||G.ask!==1-me)return;G.ask=null;if(role==='host')changed();else say({k:'no'})};
 $('ask').oncancel=e=>e.preventDefault();$('wait').oncancel=e=>{e.preventDefault();leave()};$('wCancel').onclick=leave;
 $('wCopy').onclick=async e=>{const l=NET.link(code),b=e.target;
   try{if(l&&navigator.share){await navigator.share({title:'Hexspan',text:'Play Hexspan with me. Room '+code,url:l});return}
@@ -819,6 +867,7 @@ $('resume').onclick=()=>{const s=load('game');if(!s)return;sound();reset();if(s.
 /* ---------- sound ---------- */
 let ac;function sound(){try{ac??=new(self.AudioContext||self.webkitAudioContext)();ac.resume()}catch{}}
 addEventListener('pointerdown',sound,{once:true});
+for(const t of['pointerdown','pointermove'])addEventListener(t,e=>document.body.classList.toggle('mouse',e.pointerType==='mouse'),{passive:true});
 function beep(k){if(!O.snd)return;try{navigator.vibrate?.(k==='win'?[30,40,60]:12)}catch{}
   if(!ac)return;(k==='win'?[392,523,659,784]:[k?294:392]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type='triangle';o.frequency.setValueAtTime(f*1.5,t);o.frequency.exponentialRampToValueAtTime(f,t+.05);g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}
 
@@ -839,7 +888,7 @@ const h=location.hash.slice(1).toUpperCase(),T0=tab();
 if(T0&&T0.code&&now()-T0.at<36e5&&NET.links&&(T0.role==='guest'||T0.G&&!T0.G.over)){ // the phone reloaded this page mid-session: carry on
   O.where='online';drawSetup();
   if(T0.role==='guest')joinGame(T0.code);
-  else{reset();role='host';me=0;G=T0.G;gid=T0.gid;ack=T0.ack||0;if(T0.chat?.log)CH=T0.chat;code=T0.code;lastMvCount=G.moves.length;{const c=CH;openNet();CH=c}if(G.team?.ph==='lobby')drawLobby();else if(gid||G.team){show(true);draw()}else waitBox()}}
+  else{reset();role='host';me=0;G=T0.G;gid=T0.gid;ack=T0.ack||0;if(T0.chat?.log)CH=T0.chat;code=T0.code;lastMvCount=G.moves.length;{const c=CH;openNet();CH=c}if(G.team?.ph==='lobby')drawLobby();else if(gid||G.team){show(true);draw();botMove()}else waitBox()}}
 else if(/^[A-HJ-NP-Z2-9]{6}$/.test(h)&&NET.links){O.where='online';drawSetup();$('code').value=h;$('join').scrollIntoView({block:'center'});toast2('You have been invited. Add your name if you like, then tap Join.')}
 })();
 </script>
