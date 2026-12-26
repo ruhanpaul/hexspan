@@ -278,20 +278,23 @@ const NET=(()=>{
 <script>
 /* Page side of the engine: loads it once, then answers one question at a time. */
 const Brain=(()=>{
-  let ready=null,main=null,seq=0,cur=null,swaps={};
+  let ready=null,main=null,seq=0,cur=null,swaps={},all=[],few=false,about=[];
   const get=async(u,p)=>{const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);if(!p||!r.body)return r.arrayBuffer();
-    const all=[],rd=r.body.getReader();let k=0;for(;;){const{done,value}=await rd.read();if(done)break;all.push(value);k+=value.length;p(k)}
-    const o=new Uint8Array(k);k=0;for(const a of all){o.set(a,k);k+=a.length}return o.buffer};
+    const bits=[],rd=r.body.getReader();let k=0;for(;;){const{done,value}=await rd.read();if(done)break;bits.push(value);k+=value.length;p(k)}
+    const o=new Uint8Array(k);k=0;for(const a of bits){o.set(a,k);k+=a.length}return o.buffer};
   function load(progress){return ready??=(async()=>{
     const[a,b,c0,net,op]=await Promise.all([get('engine/hexr.wasm'),get('engine/hex.wasm'),get('engine/hexs.wasm'),get('engine/net.bin',k=>progress?.(k)),fetch('engine/openings.json').then(r=>r.json())]);
-    swaps=op;const count=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1)),ws=[];
-    await Promise.all([...Array(count)].map(()=>new Promise((ok,no)=>{const w=new Worker('engine/brain.js');ws.push(w);w.onmessage=e=>e.data.t==='ready'?ok():no(Error(e.data.why));w.onerror=e=>no(Error(e.message));w.postMessage({t:'init',wasm:[a,b,c0],net})})));
+    swaps=op;const count=Math.max(1,Math.min(few?1:4,(navigator.hardwareConcurrency||2)-1)),ws=all=[];about=[];
+    await Promise.all([...Array(count)].map(()=>new Promise((ok,no)=>{const w=new Worker('engine/brain.js');ws.push(w);w.onmessage=e=>e.data.t==='ready'?(about.push(e.data),ok()):no(Error(e.data.why));w.onerror=e=>no(Error(e.message));w.postMessage({t:'init',wasm:[a,b,c0],net})})));
     main=ws[0];for(const w of ws.slice(1)){const c=new MessageChannel();w.postMessage({t:'up',port:c.port1},[c.port1]);main.postMessage({t:'helper',port:c.port2},[c.port2])}
-    main.onmessage=e=>{const d=e.data;if(!cur||d.id!==cur.id)return;const c=cur;if(d.t==='info')c.info?.(d);if(d.t==='done'){cur=null;c.ok(d)}};
+    main.onmessage=e=>{const d=e.data;if(!cur||d.id!==cur.id)return;const c=cur;clearTimeout(c.dog);if(d.t==='info'){c.info?.(d);watch(c)}if(d.t==='done'){cur=null;c.ok(d)}};
     return true})().catch(e=>{ready=null;throw e})}
-  function stop(){if(cur){const c=cur;cur=null;main.postMessage({t:'stop'});c.ok(null)}}
-  async function go(q,info){await load();stop();return new Promise(ok=>{cur={id:++seq,ok,info};main.postMessage({t:'go',visits:1e9,ms:1e9,...q,id:cur.id})})}
-  return{load,go,stop,opening:(n,cell)=>swaps[n]?.[cell]}
+  /* if the engine goes silent (a phone can close a worker to save memory), start again with a single worker */
+  function watch(c){c.dog=setTimeout(async()=>{if(cur!==c)return;few=true;ready=null;all.forEach(w=>w.terminate());try{await load()}catch{if(cur===c){cur=null;c.ok(null)}return}if(cur===c)send(c)},c.q.every?6000:Math.min(c.q.ms||4000,35000)+6000)}
+  function send(c){main.postMessage({t:'go',visits:1e9,ms:1e9,...c.q,id:c.id});watch(c)}
+  function stop(){if(cur){const c=cur;cur=null;clearTimeout(c.dog);main.postMessage({t:'stop'});c.ok(null)}}
+  async function go(q,info){await load();stop();return new Promise(ok=>{cur={id:++seq,ok,info,q};send(cur)})}
+  return{load,go,stop,about:()=>about,workers:()=>all,opening:(n,cell)=>swaps[n]?.[cell]}
 })();
 
 </script>
@@ -673,7 +676,7 @@ const LV=[
  {n:'Strong',d:'Plays good shape on instinct and rarely slips.',v:1,T:.45,r:.005,sw:.06},
  {n:'Expert',d:'Reads ahead before every move.',v:30,T:.45,r:0,sw:.03},
  {n:'Master',d:'Reads deeply and punishes small mistakes.',v:300,T:0,r:0,sw:0},
- {n:'Maximum',d:'Uses all the thinking time you give it.',v:58000,T:0,r:0,sw:0}];
+ {n:'Maximum',d:'Uses all the thinking time you give it.',v:31000,T:0,r:0,sw:0}];
 let LVi=3,thinking=0,botNote='';
 function drawLevels(){$('levels').innerHTML=LV.map((l,i)=>`<button data-l="${i}" class="${O.level===i?'on':''}" aria-label="Level ${i+1}, ${l.n}" aria-pressed="${O.level===i}">${i+1}</button>`).join('');
   $('lvinfo').innerHTML=`<b>${LV[O.level].n}.</b> ${LV[O.level].d}`;$('thinkrow').hidden=O.level!==7;
