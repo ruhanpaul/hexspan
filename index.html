@@ -209,29 +209,33 @@ dialog ol{padding-left:20px;margin:8px 0 0;display:grid;gap:8px}
    Every message goes to all relays, so the game carries on if one of them is down.
    Each message is a full snapshot, so duplicates and drops do no harm. */
 const NET=(()=>{
-  const RELAYS=self.HEXSPAN_RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
+  const RELAYS=self.HEXSPAN_RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://public:public@public.cloud.shiftr.io','wss://test.mosquitto.org:8081/mqtt'];
   const E=new TextEncoder(),T=new TextDecoder(),links=/^https?:$/.test(location.protocol);
   const str=s=>{const b=E.encode(s);return[b.length>>8,b.length&255,...b]};
   const pkt=(h,body)=>{let n=body.length;const l=[];do{let d=n%128;n=n>>7;l.push(n?d|128:d)}while(n);return new Uint8Array([h,...l,...body])};
   function relay(url,sub,onData,onUp){
-    let ws,ok=false,dead=false,buf=new Uint8Array(0),ping,retry,wait=1000,last=0;
+    const a=url.match(/^(wss?:\/\/)(?:([^:@/]+):([^@/]+)@)?(.*)$/),addr=a[1]+a[4],user=a[2],pass=a[3];
+    let ws,ok=false,dead=false,buf=new Uint8Array(0),ping,retry,slow,wait=1000,last=0;
     const set=v=>{if(ok!==v){ok=v;onUp()}};
-    function go(){clearTimeout(retry);if(dead)return;buf=new Uint8Array(0);
-      let w;try{w=ws=new WebSocket(url,'mqtt')}catch{return}
+    function go(){clearTimeout(retry);clearTimeout(slow);if(dead)return;buf=new Uint8Array(0);
+      let w;try{w=ws=new WebSocket(addr,'mqtt')}catch{return}
+      slow=setTimeout(()=>{if(w===ws&&!ok)fresh()},9000); // never sit waiting on a relay that does not answer
       w.binaryType='arraybuffer';
-      w.onopen=()=>w.send(pkt(0x10,[...str('MQTT'),4,2,0,40,...str('hx'+Math.random().toString(36).slice(2,14))]));
+      w.onopen=()=>w.send(pkt(0x10,[...str('MQTT'),4,user?0xC2:2,0,40,...str('hx'+Math.random().toString(36).slice(2,14)),...(user?[...str(user),...str(pass)]:[])]));
       w.onmessage=e=>{last=Date.now();const a=new Uint8Array(e.data),b=new Uint8Array(buf.length+a.length);b.set(buf);b.set(a,buf.length);buf=b;
         for(;;){let n=0,m=1,i=1,d;do{if(i>=buf.length)return;d=buf[i++];n+=(d&127)*m;m*=128}while(d&128&&i<5);
           if(buf.length<i+n)return;const h=buf[0],p=buf.slice(i,i+n);buf=buf.slice(i+n);
           if(h>>4===2){if(p[1]===0){w.send(pkt(0x82,[0,1,...str(sub),0]))}else w.close()}
-          else if(h>>4===9){wait=1000;set(true)}
+          else if(h>>4===9){wait=1000;clearTimeout(slow);set(true)}
           else if(h>>4===3){const t=p[0]<<8|p[1];try{const s=T.decode(p.slice(2+t+(h&6?2:0)));if(s)onData(JSON.parse(s))}catch{}}}};
       w.onclose=()=>{if(w!==ws)return;set(false);if(!dead){retry=setTimeout(go,wait);wait=Math.min(wait*2,15000)}}}
-    ping=setInterval(()=>{if(ws?.readyState===1&&ok){if(Date.now()-last>45000)ws.close();else ws.send(pkt(0xc0,[]))}},15000);
+    // drop a connection at once and open a new one, without waiting for the old one to say goodbye
+    function fresh(){const o=ws;ws=null;set(false);try{o?.close()}catch{}retry=setTimeout(go,wait);wait=Math.min(wait*2,15000)}
+    ping=setInterval(()=>{if(ws?.readyState===1&&ok){if(Date.now()-last>25000)fresh();else ws.send(pkt(0xc0,[]))}},10000);
     go();
     return{get ok(){return ok},send(topic,text,keep){if(ok&&ws.readyState===1)ws.send(pkt(keep?0x31:0x30,[...str(topic),...E.encode(text)]))},
-      wake(){if(!ok||ws.readyState>1){wait=1000;const o=ws;ws=null;try{o?.close()}catch{}go()}},
-      close(){dead=true;clearInterval(ping);clearTimeout(retry);try{ws?.close()}catch{}}}}
+      wake(){if(!ok||!ws||ws.readyState!==1||Date.now()-last>12000){wait=0;fresh();wait=1000}},
+      close(){dead=true;clearInterval(ping);clearTimeout(retry);clearTimeout(slow);try{ws?.close()}catch{}}}}
   return{links,note:links?'Free, with no account needed.':'Free, with no account needed. Your friend opens this same file on their phone.',
     link:c=>links?location.href.split('#')[0]+'#'+c:'',
     open({code,role,onMsg,onUp}){
@@ -393,11 +397,13 @@ function config(){readTime();const ms=p=>(p[0]*60+p[1])*1000,d=O.diff;
 const pickFirst=()=>O.first==='r'?Math.random()*2|0:+O.first;
 
 /* ---------- session ---------- */
-let G=null,role='local',me=null,net=null,code='',gid=null,seen=0,up=false,ack=0,seq=0,Qe=[],view=null,rev=null,ghost=null,cur=null,tickN=0,endShown=false,lastMvCount=0;
+let joinAt=0,G=null,role='local',me=null,net=null,code='',gid=null,seen=0,up=false,ack=0,seq=0,Qe=[],view=null,rev=null,ghost=null,cur=null,tickN=0,endShown=false,lastMvCount=0;
 const mine=()=>role==='local'||turn(G)===me;
 const online=()=>role==='host'||role==='guest',solo=()=>!online();
 const oppOn=()=>seen&&now()-seen<14000;
-function save(){if(!G)return;if(role==='guest'){store('game',{role,code});return}store('game',{role,code,gid,ack,level:LVi,me,G:{...G,clk:[live(G,0),live(G,1)],last:now()}})}
+/* an online game belongs to this tab, so it can carry on by itself if the phone reloads the page */
+const tab=v=>{try{if(v===undefined)return JSON.parse(sessionStorage.getItem('hexspan.live'));v?sessionStorage.setItem('hexspan.live',JSON.stringify(v)):sessionStorage.removeItem('hexspan.live')}catch{}};
+function save(){if(online()&&code)tab({role,code,gid,ack,at:now(),G:role==='host'&&G?{...G,clk:[live(G,0),live(G,1)],last:now()}:null});if(!G)return;if(role==='guest'){store('game',{role,code});return}store('game',{role,code,gid,ack,level:LVi,me,G:{...G,clk:[live(G,0),live(G,1)],last:now()}})}
 function show(p){$('setup').hidden=p;$('play').hidden=!p;if(p)fit();else{drawSetup();checkResume();scrollTo(0,0)}}
 function checkResume(){const s=load('game');$('resume').hidden=!(s&&(s.role==='guest'||(s.G&&!s.G.over&&(s.G.moves.length||s.role!=='local'))))}
 function reset(){lastMvCount=0;ghost=cur=rev=null;endShown=false}
@@ -409,7 +415,7 @@ function openNet(){seen=0;up=false;Qe=[];seq=0;
 const newCode=()=>[...Array(6)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
 function hostGame(){role='host';me=0;gid=null;ack=0;code=newCode();reset();G=fresh(config(),pickFirst(),[clean(O.n0,'Red'),'Friend'],[0,0]);openNet();waitBox();save()}
 function joinGame(c){c=String(c).toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6){toast2('A room code has 6 characters.');return}
-  role='guest';me=1;code=c;G=null;reset();openNet();say({k:'hi'});waitBox();store('game',{role,code})}
+  role='guest';me=1;code=c;G=null;reset();openNet();say({k:'hi'});waitBox();joinAt=now();tab({role,code,at:now()});store('game',{role,code})}
 function waitBox(){const h=role==='host',l=h&&NET.link(code);
   $('waitT').textContent=h?'Waiting for your friend':'Joining the room';$('waitP').textContent=h?(l?'Send the invite. The game opens by itself when they arrive.':'Ask your friend to open Hexspan, choose Two phones and enter this code.'):'Looking for your friend. Their game must be open on their phone.';
   $('waitC').textContent=code;$('wCopy').hidden=!h;$('wCopy').textContent=l?'Share invite link':'Copy code';$('waitS').textContent='Connecting';openDlg('wait')}
@@ -440,7 +446,7 @@ function fromGuest(d){
   else if(back)changed()}
 function fromHost(d){
   if(!d||d.v!==1||!d.c)return;
-  if(d.gid&&d.gid!==ME){if(!G){toast2('That room already has two players.');leave()}return}
+  if(d.gid&&d.gid!==ME){if(!G&&now()-joinAt>20000){toast2('That room already has two players.');leave()}return}
   if(d.bye){if(G){seen=0;toast(G.names[0]+' left the game',4000);draw()}return}
   const back=!oppOn();seen=now();
   const a=+d.ack||0;if(d.gid===ME){if(a>seq){seq=a;Qe.forEach(q=>q.seq=++seq)}while(Qe.length&&Qe[0].seq<=a)Qe.shift()}
@@ -457,7 +463,7 @@ function rematch(){if(solo()||(G.rem[0]&&G.rem[1])){const o=G;reset();G=fresh(o.
 function leave(){thinking++;Brain.stop();if(role==='guest'&&net){Qe=[];say({k:'bye'})}
   if(role==='host'&&net&&gid)net.send({v:1,c:G.cfg,gid,bye:1,i:Math.max(tickN+1,now())});
   const n=net;net=null;if(n)setTimeout(()=>n.close(role==='host'),300);
-  store('game',null);G=null;for(const d of document.querySelectorAll('dialog[open]'))closeDlg(d.id);show(false)}
+  store('game',null);tab(null);G=null;for(const d of document.querySelectorAll('dialog[open]'))closeDlg(d.id);show(false)}
 
 /* ---------- play ---------- */
 function place(m){if(!G||G.over||rev!=null)return;
@@ -671,7 +677,7 @@ function beep(k){if(!O.snd)return;try{navigator.vibrate?.(k==='win'?[30,40,60]:1
   if(!ac)return;(k==='win'?[392,523,659,784]:[k?294:392]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type='triangle';o.frequency.setValueAtTime(f*1.5,t);o.frequency.exponentialRampToValueAtTime(f,t+.05);g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}
 
 /* ---------- heartbeat ---------- */
-setInterval(()=>{if($('wait').open)$('waitS').textContent=up?(role==='host'?'Connected. Keep this open.':'Connected. Looking for the room.'):'Connecting';
+setInterval(()=>{if($('wait').open)$('waitS').textContent=up?(role==='host'?'Connected. Keep this open.':now()-joinAt>12000?'Your friend is not answering yet. Ask them to go back to their Hexspan page, and check the code.':'Connected. Looking for the room.'):'Connecting';
   if(!G||$('play').hidden)return;
   if(running(G)){const s=turn(G);if(live(G,s)<=0){
     if(role!=='guest'){if(solo()||s===0||now()-G.last>G.clk[s]+1500){G.clk[s]=0;finish(G,1-s,'time');changed()}}
@@ -683,8 +689,12 @@ addEventListener('pagehide',save);
 
 $('netnote').textContent=NET.note;
 drawSetup();checkResume();
-const h=location.hash.slice(1).toUpperCase();
-if(/^[A-HJ-NP-Z2-9]{6}$/.test(h)&&NET.links){O.where='online';drawSetup();$('code').value=h;$('join').scrollIntoView({block:'center'});toast2('You have been invited. Add your name if you like, then tap Join.')}
+const h=location.hash.slice(1).toUpperCase(),T0=tab();
+if(T0&&T0.code&&now()-T0.at<36e5&&NET.links&&(T0.role==='guest'||T0.G&&!T0.G.over)){ // the phone reloaded this page mid-session: carry on
+  O.where='online';drawSetup();
+  if(T0.role==='guest')joinGame(T0.code);
+  else{reset();role='host';me=0;G=T0.G;gid=T0.gid;ack=T0.ack||0;code=T0.code;lastMvCount=G.moves.length;openNet();if(gid){show(true);draw()}else waitBox()}}
+else if(/^[A-HJ-NP-Z2-9]{6}$/.test(h)&&NET.links){O.where='online';drawSetup();$('code').value=h;$('join').scrollIntoView({block:'center'});toast2('You have been invited. Add your name if you like, then tap Join.')}
 }
 </script>
 </body>
