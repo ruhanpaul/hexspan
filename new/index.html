@@ -166,7 +166,7 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
 .bar{height:34px;border-radius:10px;overflow:hidden;display:flex;background:var(--p1);color:var(--on);font-weight:700;font-size:15px;position:relative}
 .bar i{background:var(--p0);width:50%;transition:width .25s}.bar span{position:absolute;inset:0 12px auto auto;line-height:34px}.bar b{position:absolute;inset:0 auto auto 12px;line-height:34px}
 #lstage{height:min(calc(100vh - 192px),190vw);height:min(calc(100dvh - 192px),190vw);min-height:300px}#lboard{width:100%;height:100%;display:block;touch-action:manipulation}
-.co{fill:var(--ink);stroke:none;font:500 6px Rubik,sans-serif;text-anchor:middle;opacity:.75}
+.co{fill:var(--ink);stroke:none;font-family:Rubik,sans-serif;font-weight:500;text-anchor:middle;opacity:.8;pointer-events:none}
 .tg{font:700 7px Rubik,sans-serif;text-anchor:middle;fill:var(--ink)}
 .h0 .k1 .t{fill:var(--a0)}.h1 .k1 .t{fill:var(--a1)}.h0 .k2 .t{fill:var(--b0)}.h1 .k2 .t{fill:var(--b1)}.k1 .tg{fill:var(--on)}
 #verd{font-weight:500;min-height:24px;display:flex;justify-content:space-between;gap:10px}#verd small{font-size:14px;font-weight:400;white-space:nowrap}
@@ -365,8 +365,7 @@ const FACE={open:'<g><circle cx="-2.7" cy="-.8" r="1.9" fill="#fff"/><circle cx=
 function makeBoard(svg,n,wide,co){
   const S=10,pos=(q,r)=>wide?[(q+r)*1.5*S,(q-r)*R3/2*S]:[(q-r)*R3/2*S,(q+r)*1.5*S];
   const pts=(k,off=0)=>[...Array(6)].map((_,i)=>{const a=(i*60+(wide?0:30))*Math.PI/180;return(k*S*Math.cos(a)).toFixed(2)+','+(k*S*Math.sin(a)+off).toFixed(2)});
-  const L=(3*(n-1)+2)*S+16+(co?8:0),W=R3*n*S+17+(co?16:0),o0=co?8:0;
-  svg.setAttribute('viewBox',wide?[-S-8-o0,-W/2,L,W]:[-W/2,-S-8-o0,W,L]);
+  const L=(3*(n-1)+2)*S+16,W=R3*n*S+17,box=wide?[-S-8,-W/2,L-S-8,W/2]:[-W/2,-S-8,W/2,L-S-8]; // left, top, right, bottom
   let rim='',cells='';
   for(let q=0;q<n;q++)for(let r=0;r<n;r++){
     const[x,y]=pos(q,r);
@@ -382,8 +381,13 @@ function makeBoard(svg,n,wide,co){
         rim+=seg(A?0:1,mx-px*j,my-py*j,mx+px*i,my+py*i)}}
     const top=pts(.9),hi=wide?[3,4,5]:[2,3,4];
     cells+=`<g class="c" data-m="${enc(q,r)}" transform="translate(${x.toFixed(2)} ${y.toFixed(2)})"><polygon points="${pts(1.02)}" fill="transparent"/><polygon class="u" points="${pts(.9,1)}"/><polygon class="t" points="${top}"/><polyline class="h" points="${hi.map(i=>pts(.74)[i]).join(' ')}"/><g class="f"></g></g>`}
-  if(co)for(let i=0;i<n;i++)for(const[t,q,r]of[[String.fromCharCode(97+i),-1.02,i],[i+1,i,-1.02]]){const[x,y]=pos(q,r),[X,Y]=pos(q<0?-1:0,r<0?-1:0),l=Math.hypot(X,Y);
-    rim+=`<text class="co" x="${(x+X/l*2.4).toFixed(1)}" y="${(y+Y/l*2.4+2.4).toFixed(1)}">${t}</text>`}
+  /* letters along the two red sides, numbers along the two blue sides, each straight out from its hex and clear of the border */
+  if(co){const f=Math.max(7,n*.5),out=(a,b,w)=>{const x=a[0]+b[0],y=a[1]+b[1],l=Math.hypot(x,y),d=18.6+(Math.abs(x)*w+Math.abs(y)*.4)/l*f;return[x/l*d,y/l*d]},A=out(pos(-1,0),pos(-1,1),.36),B=out(pos(0,-1),pos(1,-1),n>9?.62:.34); // room for the widest label on that side
+    for(let i=0;i<n;i++)for(const[t,q,r,o,k]of[[String.fromCharCode(97+i),0,i,A,1],[String.fromCharCode(97+i),n-1,i,A,-1],[i+1,i,0,B,1],[i+1,i,n-1,B,-1]]){
+      const[X,Y]=pos(q,r),x=X+o[0]*k,y=Y+o[1]*k,w=f*(String(t).length>1?.62:.36);
+      box[0]=Math.min(box[0],x-w);box[1]=Math.min(box[1],y-f*.42);box[2]=Math.max(box[2],x+w);box[3]=Math.max(box[3],y+f*.42);
+      rim+=`<text class="co" style="font-size:${f}px" x="${x.toFixed(1)}" y="${(y+f*.35).toFixed(1)}">${t}</text>`}}
+  svg.setAttribute('viewBox',[box[0],box[1],box[2]-box[0],box[3]-box[1]].map(v=>v.toFixed(1)).join(' '));
   svg.innerHTML=`<g fill="none" stroke-width="5.5" stroke-linecap="round">${rim}</g>${cells}`;
   const el=new Map([...svg.querySelectorAll('.c')].map(e=>[e.dataset.m,e]));
   return{n,wide,el,set(b,o={}){for(const[m,e]of el){const s=b.get(m),w=o.win?.includes(m),was=e.dataset.s;
@@ -405,7 +409,7 @@ const PRE={game:[[1,0,0],[3,0,2],[5,0,0],[10,0,5],[15,0,10]],move:[10,20,30,60]}
 function demo(){const n=O.n,b=new Map(),mid=n>>1;let q=0,r=mid;b.set(enc(q,r),0);
   while(q<n-1){if(q%3===1&&r>0){r--;q++}else q++;b.set(enc(q,r),0)}
   for(let i=0;i<n-2;i++){const m=enc(Math.min(n-1,1+(i*2)%(n-1)),(i*3+1)%n);if(!b.has(m))b.set(m,1)}
-  makeBoard($('demo'),n,true).set(b,{last:enc(0,mid)})}
+  makeBoard($('demo'),n,true,true).set(b,{last:enc(0,mid)})}
 const numField=(id,l,v,a,z)=>`<label class="num">${l}<input type="number" inputmode="numeric" id="${id}" min="${a}" max="${z}" value="${v}"></label>`;
 function drawTime(keep){
   const m=O.mode;$('presets').hidden=$('tA').hidden=$('diffw').hidden=$('timenote').hidden=m==='none';$('tB').hidden=m==='none'||!O.diff;
@@ -540,8 +544,15 @@ $('board').onkeydown=e=>{const K={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0
     const [a,c]=w?{ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key]:{ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.key];
     cur=enc(Math.min(n-1,Math.max(0,q+a)),Math.min(n-1,Math.max(0,r+c)));draw()}
   else if((e.key==='Enter'||e.key===' ')&&cur){e.preventDefault();place(cur)}};
-function fit(){if(!G||$('play').hidden)return;const b=$('stage').getBoundingClientRect(),w=b.width>b.height;
-  if(!view||view.wide!==w||view.n!==G.cfg.n){view=makeBoard($('board'),G.cfg.n,w);draw()}}
+function fit(){if(!G||$('play').hidden)return;const b=$('play').getBoundingClientRect(),w=b.width>b.height;
+  if(!view||view.wide!==w||view.n!==G.cfg.n){view=makeBoard($('board'),G.cfg.n,w,true);draw()}else room()}
+/* keep the letters and numbers clear of the name panels and buttons: shift the board just enough, and only when needed */
+let roomKey='',roomSize='',padT=0,padB=0;
+function room(){if(!view||$('play').hidden)return;const p=$('play'),size=[p.clientWidth,p.clientHeight,view.n].join(),key=[size,$('P0').offsetHeight,$('P1').offsetHeight,$('act').offsetHeight,$('act').offsetWidth,$('chatBtn').hidden].join();if(key===roomKey)return;roomKey=key;
+  if(size!==roomSize){roomSize=size;padT=padB=0}const st=$('stage').style,box=e=>e.getBoundingClientRect(),hit=l=>{const L=l.filter(e=>!e.hidden).map(box).filter(b=>b.width);let k=0;
+    for(const t of $('board').querySelectorAll('.co')){const a=box(t);if(L.some(b=>a.right>b.left-2&&a.left<b.right+2&&a.bottom>b.top-2&&a.top<b.bottom+2))k++}return k};
+  const put=()=>{st.top=8+padT+'px';st.bottom=8+padB+'px'},seek=(els,get,set)=>{let best=get(),low=1e9;for(let v=best;v<=108;v+=12){set(v);put();const k=hit(els());if(k<low){low=k;best=v}if(!k)break}set(best);put()};
+  put();seek(()=>[$('P0'),$('P1')],()=>padT,v=>padT=v);seek(()=>[...$('act').querySelectorAll('button'),$('menuBtn'),$('chatBtn')],()=>padB,v=>padB=v)}
 const ro=new ResizeObserver(fit);ro.observe($('stage'));
 
 const fmt=ms=>{if(ms<10000)return(Math.ceil(ms/100)/10).toFixed(1);const s=Math.ceil(ms/1000);return(s/60|0)+':'+String(s%60).padStart(2,'0')};
@@ -576,7 +587,7 @@ function draw(){
     const asked=online()&&G.rem[me];$('eTeam').hidden=!(G.tm&&role!=='guest');const wt=G.team&&role==='guest';$('eAgain').disabled=!!asked||wt;$('eAgain').textContent=wt?'The host can start a rematch':G.team?'Rematch':asked?'Waiting for '+G.names[1-me]:online()&&G.rem[1-me]?'Accept rematch':'Rematch';
     if(!endShown){endShown=true;closeDlg('menu');const g=G;setTimeout(()=>{if(G&&G.over&&endShown&&rev==null)openDlg('end')},y==='line'?1300:300)}}
   else if(endShown){reset();lastMvCount=G.moves.length;closeDlg('end');view.set(grid(G),{side:turn(G)})}
-  clocks();chatDraw()}
+  clocks();chatDraw();room()}
 $('act').onclick=e=>{const a=e.target.dataset.a;if(!a||!G)return;
   if(a==='swap')place(SWAP);
   if(a==='undo'){ghost=null;if(solo()){thinking++;Brain.stop();takeBack(G,role==='bot'?me:null);changed()}else if(G.ask==null&&!Qe.some(q=>q.k==='undo'||q.k==='mv')){if(role==='host')askUndo(me),changed();else{say({k:'undo'});draw()}if(G.ask===me||role==='guest')toast('Asked '+(G.tm?'the other team':G.names[1-me])+' for an undo')}}
