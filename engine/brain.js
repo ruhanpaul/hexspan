@@ -3,11 +3,11 @@ let X,mem,up=null,helpers=[],job=0,G=null,n=0,busy=false;
 const tick=new MessageChannel();tick.port1.onmessage=()=>step();
 const half=h=>{const e=h>>10&31,f=h&1023,s=h&32768?-1:1;return e===0?s*f*2**-24:s*(1+f/1024)*2**(e-15)};
 async function init(d){
-  let m;for(const w of d.wasm){try{m=await WebAssembly.compile(w);break}catch{}}
+  let m,kind=0;for(const w of d.wasm){try{m=await WebAssembly.compile(w);break}catch{kind++}}
   X=(await WebAssembly.instantiate(m,{})).exports;mem=X.memory;
   const a=new Uint16Array(d.net),w=new Float32Array(mem.buffer,X.weights(),a.length);for(let i=0;i<a.length;i++)w[i]=half(a[i]);
   if(X.loadnet()!==a.length)throw Error('network file does not match the engine');
-  X.cfg(1.3,.25,48,(Math.random()*2**31|1));postMessage({t:'ready'})}
+  X.cfg(1.3,.25,48,(Math.random()*2**31|1));const t=performance.now();U8(X.inb(),121).fill(0);X.net(11);X.net(11);postMessage({t:'ready',kind,ms:(performance.now()-t)/2,mb:mem.buffer.byteLength/2**20})}
 const U8=(p,l)=>new Uint8Array(mem.buffer,p,l),F=(p,l)=>new Float32Array(mem.buffer,p,l);
 /* helper side: evaluate boards sent by the search worker */
 function serve(e){const{b,id,job:j,n}=e.data;U8(X.inb(),n*n).set(b);X.net(n);const p=F(X.outp(),n*n).slice();up.postMessage({id,job:j,p,v:X.outv()},[p.buffer])}
@@ -33,7 +33,7 @@ function report(done){
 function step(){
   busy=false;if(!G)return;
   const t=performance.now();
-  if(X.status()||X.visits()>=G.visits||t-G.t0>=G.ms||X.visits()>58000){report(true);G=null;job++;return}
+  if(X.status()||X.visits()>=G.visits||t-G.t0>=G.ms||X.visits()>32000){report(true);G=null;job++;return}
   for(const h of helpers)if(h.free){let r=0,c=0;while((r=X.sel())===0&&++c<200);if(r!==1)break;h.free=false;const b=U8(X.inb(),n*n).slice();h.port.postMessage({b,id:X.leaf(),job,n},[b.buffer])}
   if(X.status()){busy=true;tick.port2.postMessage(0);return}
   const r=X.sel();if(r===1){const id=X.leaf();X.net(n);X.fin(id,X.outv())}

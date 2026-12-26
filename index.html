@@ -7,12 +7,10 @@
 <meta name="description" content="Hexspan is a two-player connection board game on a hexagonal grid, a version of the classic game Hex. Play on one phone, on two phones or against the computer at eight levels, with an optional swap rule, custom clocks and board sizes from 5 to 19. An analysis board shows win chances, best moves and a review of finished games.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;800&family=Rubik:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#ffc933,#2b1f08);--ink:light-dark(#2a1a06,#fff1d0);--card:light-dark(#fff6df,#3b2c10);
---tile:light-dark(#fff3d3,#5a4621);--tile2:light-dark(#dfa51a,#171003);--line:light-dark(#c98f0c,#7a6230);
---p0:light-dark(#d42f27,#ff6350);--p0d:light-dark(#8e1712,#b02c1e);--p1:light-dark(#2347c9,#74a0ff);--p1d:light-dark(#122a83,#355fc4);
---on:light-dark(#fff,#1a1204)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* plain colour values, so every browser shows them: light, then dark */
+:root{color-scheme:light;--bg:#ffc933;--ink:#2a1a06;--card:#fff6df;--tile:#fff3d3;--tile2:#dfa51a;--line:#c98f0c;--p0:#d42f27;--p0d:#8e1712;--p1:#2347c9;--p1d:#122a83;--on:#fff;--h0:#f0ae97;--d0:#efa992;--g0:#ea917d;--s0:#e78774;--a0:#e47968;--b0:#f2b89f;--h1:#b2b7d0;--d1:#abb2cf;--g1:#919dce;--s1:#8694ce;--a1:#7788cd;--b1:#bdbfd0;--hair:#e7c880}
+:root[data-theme=dark]{color-scheme:dark;--bg:#2b1f08;--ink:#fff1d0;--card:#3b2c10;--tile:#5a4621;--tile2:#171003;--line:#7a6230;--p0:#ff6350;--p0d:#b02c1e;--p1:#74a0ff;--p1d:#355fc4;--on:#1a1204;--h0:#945031;--d0:#995133;--g0:#ac5438;--s0:#b5563b;--a0:#c0583e;--b0:#8c4f2f;--h1:#63666f;--d1:#646875;--g1:#677390;--s1:#68789b;--a1:#6a7eab;--b1:#626164;--hair:#57441e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#2b1f08;--ink:#fff1d0;--card:#3b2c10;--tile:#5a4621;--tile2:#171003;--line:#7a6230;--p0:#ff6350;--p0d:#b02c1e;--p1:#74a0ff;--p1d:#355fc4;--on:#1a1204;--h0:#945031;--d0:#995133;--g0:#ac5438;--s0:#b5563b;--a0:#c0583e;--b0:#8c4f2f;--h1:#63666f;--d1:#646875;--g1:#677390;--s1:#68789b;--a1:#6a7eab;--b1:#626164;--hair:#57441e}}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -46,8 +44,8 @@ input[type=number],input[type=text]{width:100%;height:46px;border:2px solid var(
 label.sw{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
 label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400}label.sw b{font-weight:700}
 .sw input{appearance:none;width:54px;height:32px;border-radius:16px;background:var(--line);margin:0;position:relative;cursor:pointer;flex:none}
-.sw input::after{content:"";position:absolute;inset:4px auto 4px 4px;width:24px;border-radius:12px;background:var(--card);transition:translate .15s}
-.sw input:checked{background:var(--ink)}.sw input:checked::after{translate:22px}
+.sw input::after{content:"";position:absolute;inset:4px auto 4px 4px;width:24px;border-radius:12px;background:var(--card);transition:transform .15s}
+.sw input:checked{background:var(--ink)}.sw input:checked::after{transform:translateX(22px)}
 .name{display:flex;align-items:center;gap:10px;flex:1 1 150px}.name i{width:22px;height:25px;flex:none;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .start{position:sticky;bottom:0;background:var(--bg);padding:10px 0 14px;display:flex;gap:8px}.start button{flex:1;min-height:54px;font-size:18px}
 .hint{font-size:14px}
@@ -128,21 +126,21 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
 .corner button{padding:8px 12px;font-size:15px}
 #chatBtn{position:absolute;right:10px;bottom:60px;width:44px;height:44px;padding:0;background:none;display:grid;place-items:center;opacity:.7}#chatBtn svg{box-sizing:content-box;padding:6px;border-radius:50%;background:var(--card)}
 #chatN{position:absolute;top:2px;right:2px;min-width:16px;height:16px;border-radius:8px;background:var(--ink);color:var(--bg);font:700 11px/16px Rubik,sans-serif;padding:0 4px}
-#chat{position:fixed;right:0;bottom:0;width:min(100%,420px);height:min(46dvh,380px);background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 0 0 2px var(--ink);padding:10px 12px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;z-index:4;user-select:text;-webkit-user-select:text}
-#chat header{display:flex;gap:8px;align-items:center}#chat .seg,#chatT{flex:1}#chat .seg{background:var(--bg);padding:3px}#chat .seg button{min-height:36px;font-size:15px}#chatX{flex:0 0 44px;padding:0;background:none}
+#chat{position:fixed;right:0;bottom:0;width:min(100%,420px);height:min(46vh,380px);height:min(46dvh,380px);background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 0 0 2px var(--ink);padding:10px 12px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;z-index:4;user-select:text;-webkit-user-select:text}
+#chat header{display:flex;gap:8px;align-items:center}#chat .seg,#chatT{flex:1}#chat .seg{background:var(--bg);padding:4px}#chat .seg button{min-height:44px;font-size:16px;color:var(--ink)}#chat .seg button.on{color:var(--bg)}#chatX{flex:0 0 44px;padding:0;background:none}
 #chatL{overflow-y:auto;font-size:15px;display:grid;align-content:start;gap:4px;overflow-wrap:anywhere}#chatL b{margin-right:6px}#chatL .m0 b{color:var(--p0)}#chatL .m1 b{color:var(--p1)}
 #chat form{display:flex;gap:8px}#chat form input{flex:1;height:44px;font-size:16px;background:var(--bg)}
-#toast{position:absolute;left:50%;bottom:84px;translate:-50%;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;max-width:86vw;text-align:center;font-weight:500;pointer-events:none;opacity:0;transition:opacity .2s;z-index:3}
+#toast{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;max-width:86vw;text-align:center;font-weight:500;pointer-events:none;opacity:0;transition:opacity .2s;z-index:3}
 #toast.show{opacity:1}
 .c{cursor:pointer}.c .t{fill:var(--tile)}.c .u{fill:var(--tile2)}
 .s0 .t{fill:var(--p0)}.s0 .u{fill:var(--p0d)}.s1 .t{fill:var(--p1)}.s1 .u{fill:var(--p1d)}
 .c .h{fill:none;stroke:#fff;stroke-width:.9;stroke-linecap:round;stroke-linejoin:round;opacity:0}.s0 .h,.s1 .h{opacity:.5}
-.g0 .t{fill:color-mix(in srgb,var(--p0) 50%,var(--tile))}.g1 .t{fill:color-mix(in srgb,var(--p1) 50%,var(--tile))}
-.dim.s0 .t{fill:color-mix(in srgb,var(--p0) 38%,var(--tile))}.dim.s1 .t{fill:color-mix(in srgb,var(--p1) 38%,var(--tile))}
+.g0 .t{fill:var(--g0)}.g1 .t{fill:var(--g1)}
+.dim.s0 .t{fill:var(--d0)}.dim.s1 .t{fill:var(--d1)}
 .cur .t{stroke:var(--ink);stroke-width:1.4}
 .pop{animation:pop .22s ease-out;transform-box:fill-box;transform-origin:center}@keyframes pop{from{transform:scale(.55)}}
 .r0{stroke:var(--p0)}.r1{stroke:var(--p1)}
-@media(hover:hover){.h0 .c:not(.s0,.s1):hover .t{fill:color-mix(in srgb,var(--p0) 35%,var(--tile))}.h1 .c:not(.s0,.s1):hover .t{fill:color-mix(in srgb,var(--p1) 35%,var(--tile))}}
+@media(hover:hover){.h0 .c:not(.s0,.s1):hover .t{fill:var(--h0)}.h1 .c:not(.s0,.s1):hover .t{fill:var(--h1)}}
 </style>
 <main id="play" hidden>
   <div id="stage"><svg id="board" tabindex="0" role="application" aria-label="Board. Arrow keys move, Enter places a tile."></svg></div>
@@ -151,7 +149,7 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
   <div class="corner" id="act"></div>
   <div class="corner" id="act2"><button id="menuBtn">Menu</button></div>
   <button id="chatBtn" hidden aria-label="Chat"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 4h14v9H9l-4 4v-4H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><i id="chatN" hidden></i></button>
-  <section id="chat" hidden aria-label="Chat"><header><div class="seg" id="chatTabs"><button data-t="t">Team</button><button data-t="a">Everyone</button></div><b id="chatT">Chat</b><button id="chatX" aria-label="Close chat">✕</button></header>
+  <section id="chat" hidden aria-label="Chat"><header><div class="seg" id="chatTabs"><button type="button" data-t="t">My team</button><button type="button" data-t="a">Everyone</button></div><b id="chatT">Chat</b><button id="chatX" aria-label="Close chat">✕</button></header>
     <div id="chatL" role="log" aria-live="off"></div><form id="chatF"><input type="text" id="chatI" maxlength="200" autocomplete="off" enterkeyhint="send"><button class="go">Send</button></form></section>
   <div id="toast" role="status" aria-live="polite"></div>
 </main>
@@ -162,17 +160,17 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
 #lab header button{padding:8px 12px;font-size:15px}
 .bar{height:34px;border-radius:10px;overflow:hidden;display:flex;background:var(--p1);color:var(--on);font-weight:700;font-size:15px;position:relative}
 .bar i{background:var(--p0);width:50%;transition:width .25s}.bar span{position:absolute;inset:0 12px auto auto;line-height:34px}.bar b{position:absolute;inset:0 auto auto 12px;line-height:34px}
-#lstage{height:min(calc(100dvh - 192px),190vw);min-height:300px}#lboard{width:100%;height:100%;display:block;touch-action:manipulation}
+#lstage{height:min(calc(100vh - 192px),190vw);height:min(calc(100dvh - 192px),190vw);min-height:300px}#lboard{width:100%;height:100%;display:block;touch-action:manipulation}
 .co{fill:var(--ink);stroke:none;font:500 6px Rubik,sans-serif;text-anchor:middle;opacity:.75}
 .tg{font:700 7px Rubik,sans-serif;text-anchor:middle;fill:var(--ink)}
-.k1 .t{fill:color-mix(in srgb,var(--mv) 62%,var(--tile))}.k2 .t{fill:color-mix(in srgb,var(--mv) 30%,var(--tile))}.k1 .tg{fill:var(--on)}
+.h0 .k1 .t{fill:var(--a0)}.h1 .k1 .t{fill:var(--a1)}.h0 .k2 .t{fill:var(--b0)}.h1 .k2 .t{fill:var(--b1)}.k1 .tg{fill:var(--on)}
 #verd{font-weight:500;min-height:24px;display:flex;justify-content:space-between;gap:10px}#verd small{font-size:14px;font-weight:400;white-space:nowrap}
 #lines{background:var(--card);border-radius:14px;padding:4px 12px;display:grid}#lines p{padding:10px 0}
-.ln{display:grid;grid-template-columns:58px 62px minmax(0,1fr) auto;align-items:center;gap:8px;border-top:1px solid color-mix(in srgb,var(--line) 45%,transparent);min-height:48px}.ln:first-child{border:0}
+.ln{display:grid;grid-template-columns:58px 62px minmax(0,1fr) auto;align-items:center;gap:8px;border-top:1px solid var(--hair);min-height:48px}.ln:first-child{border:0}
 .ln button{min-height:40px;padding:0 8px;background:none}.ln .mv{font:800 20px Grandstander,Rubik,sans-serif;text-align:left;padding:0}
 .ln em{font-style:normal;font-weight:700;border-radius:8px;text-align:center;padding:3px 0;color:var(--on);font-size:15px;font-variant-numeric:tabular-nums}
 .ln span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px}.ln span b{font-weight:500}.ln .sh{font-size:14px;border:2px solid var(--line);min-height:34px;border-radius:9px}.ln .sh.on{background:var(--ink)}
-.k3 .t{fill:color-mix(in srgb,var(--p0) 55%,var(--tile))}.k4 .t{fill:color-mix(in srgb,var(--p1) 55%,var(--tile))}.k3 .tg,.k4 .tg{fill:var(--on)}
+.k3 .t{fill:var(--s0)}.k4 .t{fill:var(--s1)}.k3 .tg,.k4 .tg{fill:var(--on)}
 #nav{display:grid;grid-template-columns:repeat(2,48px) 1fr repeat(2,48px);gap:6px;align-items:center;text-align:center}#nav button{padding:0;font-size:20px}
 #lmsg{font-weight:500;line-height:1.25;font-size:15px}
 #side{display:grid;gap:16px;align-content:start}
@@ -181,7 +179,7 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
 #moves button i{font-style:normal;font-weight:400;font-size:13px;margin-left:5px}
 #moves .m0{color:var(--p0)}#moves .m1{color:var(--p1)}#moves .on{color:var(--bg)}#moves .br{outline:2px dashed var(--line);outline-offset:-2px}
 #sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#sum div{background:var(--card);border-radius:14px;padding:10px 14px}#sum strong{display:block;font:800 30px/1.1 Grandstander,Rubik,sans-serif}#sum small{font-size:14px;display:block}
-@media(min-width:900px){#lab{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr)}#lab header,#lab .bar,#verd{grid-column:1/-1}#lstage{height:calc(100dvh - 240px)}#nav{grid-column:1}#side{grid-column:2;grid-row:4/6}}
+@media(min-width:900px){#lab{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr)}#lab header,#lab .bar,#verd{grid-column:1/-1}#lstage{height:calc(100vh - 240px);height:calc(100dvh - 240px)}#nav{grid-column:1}#side{grid-column:2;grid-row:4/6}}
 </style>
 <main id="lab" hidden>
   <header><h2>Analysis</h2><button id="lOn" aria-pressed="true">Engine on</button><button id="lClose">Close</button></header>
@@ -202,7 +200,7 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
 </main>
 
 <style>
-dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);padding:22px;width:min(92vw,440px);max-height:88dvh;overflow:auto}
+dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);padding:22px;width:min(92vw,440px);max-height:88vh;max-height:88dvh;overflow:auto}
 dialog::backdrop{background:#1a10058c}
 dialog h2{font-size:30px;margin-bottom:8px}
 dialog .stack{display:grid;gap:10px;margin-top:16px}
@@ -280,25 +278,31 @@ const NET=(()=>{
 <script>
 /* Page side of the engine: loads it once, then answers one question at a time. */
 const Brain=(()=>{
-  let ready=null,main=null,seq=0,cur=null,swaps={};
+  let ready=null,main=null,seq=0,cur=null,swaps={},all=[],few=false,about=[];
   const get=async(u,p)=>{const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);if(!p||!r.body)return r.arrayBuffer();
-    const all=[],rd=r.body.getReader();let k=0;for(;;){const{done,value}=await rd.read();if(done)break;all.push(value);k+=value.length;p(k)}
-    const o=new Uint8Array(k);k=0;for(const a of all){o.set(a,k);k+=a.length}return o.buffer};
+    const bits=[],rd=r.body.getReader();let k=0;for(;;){const{done,value}=await rd.read();if(done)break;bits.push(value);k+=value.length;p(k)}
+    const o=new Uint8Array(k);k=0;for(const a of bits){o.set(a,k);k+=a.length}return o.buffer};
   function load(progress){return ready??=(async()=>{
-    const[a,b,net,op]=await Promise.all([get('engine/hexr.wasm'),get('engine/hex.wasm'),get('engine/net.bin',k=>progress?.(k)),fetch('engine/openings.json').then(r=>r.json())]);
-    swaps=op;const count=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1)),ws=[];
-    await Promise.all([...Array(count)].map(()=>new Promise((ok,no)=>{const w=new Worker('engine/brain.js');ws.push(w);w.onmessage=e=>e.data.t==='ready'?ok():no(Error(e.data.why));w.onerror=e=>no(Error(e.message));w.postMessage({t:'init',wasm:[a,b],net})})));
+    const[a,b,c0,net,op]=await Promise.all([get('engine/hexr.wasm'),get('engine/hex.wasm'),get('engine/hexs.wasm'),get('engine/net.bin',k=>progress?.(k)),fetch('engine/openings.json').then(r=>r.json())]);
+    swaps=op;const count=Math.max(1,Math.min(few?1:4,(navigator.hardwareConcurrency||2)-1)),ws=all=[];about=[];
+    const up=Promise.all([...Array(count)].map(()=>new Promise((ok,no)=>{const w=new Worker('engine/brain.js');ws.push(w);w.onmessage=e=>e.data.t==='ready'?(about.push(e.data),ok()):no(Error(e.data.why));w.onerror=e=>no(Error(e.message));w.postMessage({t:'init',wasm:[a,b,c0],net})})));
+    // some phones refuse several workers: then try again with one
+    const late=()=>new Promise((_,no)=>setTimeout(()=>no(Error('slow start')),few?40000:12000));
+    try{await Promise.race([up,late()])}catch(x){if(few)throw x;few=true;up.catch(()=>{});ws.forEach(w=>w.terminate());ready=null;return load(progress)}
     main=ws[0];for(const w of ws.slice(1)){const c=new MessageChannel();w.postMessage({t:'up',port:c.port1},[c.port1]);main.postMessage({t:'helper',port:c.port2},[c.port2])}
-    main.onmessage=e=>{const d=e.data;if(!cur||d.id!==cur.id)return;const c=cur;if(d.t==='info')c.info?.(d);if(d.t==='done'){cur=null;c.ok(d)}};
+    main.onmessage=e=>{const d=e.data;if(!cur||d.id!==cur.id)return;const c=cur;clearTimeout(c.dog);if(d.t==='info'){c.info?.(d);watch(c)}if(d.t==='done'){cur=null;c.ok(d)}};
     return true})().catch(e=>{ready=null;throw e})}
-  function stop(){if(cur){const c=cur;cur=null;main.postMessage({t:'stop'});c.ok(null)}}
-  async function go(q,info){await load();stop();return new Promise(ok=>{cur={id:++seq,ok,info};main.postMessage({t:'go',visits:1e9,ms:1e9,...q,id:cur.id})})}
-  return{load,go,stop,opening:(n,cell)=>swaps[n]?.[cell]}
+  /* if the engine goes silent (a phone can close a worker to save memory), start again with a single worker */
+  function watch(c){c.dog=setTimeout(async()=>{if(cur!==c)return;few=true;ready=null;all.forEach(w=>w.terminate());try{await load()}catch{if(cur===c){cur=null;c.ok(null)}return}if(cur===c)send(c)},5000)}
+  function send(c){main.postMessage({t:'go',visits:1e9,ms:1e9,every:1000,...c.q,id:c.id});watch(c)} // it reports at least once a second
+  function stop(){if(cur){const c=cur;cur=null;clearTimeout(c.dog);main.postMessage({t:'stop'});c.ok(null)}}
+  async function go(q,info){await load();stop();return new Promise(ok=>{cur={id:++seq,ok,info,q};send(cur)})}
+  return{load,go,stop,about:()=>about,workers:()=>all,opening:(n,cell)=>swaps[n]?.[cell]}
 })();
 
 </script>
 <script>
-{
+(()=>{ // a function, not a bare block: older Safari loses track of names inside a block
 const $=i=>document.getElementById(i),R3=Math.sqrt(3),NS='http://www.w3.org/2000/svg',now=()=>Date.now();
 const load=k=>{try{return JSON.parse(localStorage.getItem('hexspan.'+k))}catch{return null}};
 const store=(k,v)=>{try{v==null?localStorage.removeItem('hexspan.'+k):localStorage.setItem('hexspan.'+k,JSON.stringify(v))}catch{}};
@@ -650,17 +654,17 @@ function chatIn(l){let k=0;for(const m of l.slice(0,30)){if(!Array.isArray(m)||C
   if(k){CH.log.sort((a,b)=>a.n-b.n);CH.log=CH.log.slice(-80);chatDraw()}}
 const hasMate=()=>!!G?.tm&&G.tm[me]?.length>1,forTab=k=>CH.log.filter(m=>canRead(m,PID)&&(k==='t')===!!m.t),fresh_=k=>forTab(k).filter(m=>m.n>CH.read[k]&&m.p!==PID).length;
 function chatDraw(){const on=online()&&!!G&&!$('play').hidden;$('chatBtn').hidden=!on;if(!on){$('chat').hidden=true;return}
-  const mate=hasMate();if(!mate)chatTab='a';const open=!$('chat').hidden;if(open)CH.read[chatTab]=CH.log.at(-1)?.n||0;
+  const teams=!!G.tm,mate=hasMate();if(!teams)chatTab='a';const open=!$('chat').hidden;if(open)CH.read[chatTab]=CH.log.at(-1)?.n||0;
   const k=fresh_('a')+fresh_('t');$('chatN').hidden=!k;$('chatN').textContent=k>9?'9+':k;$('chatBtn').setAttribute('aria-label',k?`Chat, ${k} unread`:'Chat');if(!open)return;
-  $('chatTabs').hidden=!mate;$('chatT').hidden=mate;for(const b of $('chatTabs').children){const t=b.dataset.t,u=fresh_(t);b.classList.toggle('on',t===chatTab);b.setAttribute('aria-pressed',t===chatTab);b.textContent=(t==='t'?'Team':'Everyone')+(u?` (${u})`:'')}
-  $('chatI').placeholder=chatTab==='t'?'Message your team':mate?'Message everyone':'Message';
+  $('chatTabs').hidden=!teams;$('chatT').hidden=teams;$('chatT').textContent=teams?'':'Chat with '+G.names[1-me];for(const b of $('chatTabs').children){const t=b.dataset.t,u=fresh_(t);b.classList.toggle('on',t===chatTab);b.setAttribute('aria-pressed',t===chatTab);b.textContent=(t==='t'?'My team':'Everyone')+(u?` (${u})`:'')}
+  $('chatI').placeholder=chatTab==='t'?'Message your team':teams?'Message everyone':'Message';
   const l=forTab(chatTab),sig=chatTab+l.map(m=>m.n).join();if($('chatL').dataset.sig===sig)return;$('chatL').dataset.sig=sig;$('chatL').textContent='';
-  if(!l.length){const p=document.createElement('p');p.textContent=chatTab==='t'?'Only your teammate will see messages here.':'No messages yet.';$('chatL').append(p)}
+  if(!l.length){const p=document.createElement('p');p.textContent=chatTab==='t'?(mate?'Only your teammate will see messages here.':'You have no teammate in this game.'):'No messages yet.';$('chatL').append(p)}
   for(const m of l){const d=document.createElement('div'),b=document.createElement('b');d.className='m'+m.s;b.textContent=m.p===PID?'You':m.w;d.append(b,m.x);$('chatL').append(d)}
   $('chatL').scrollTop=1e6}
 function chatShow(v){$('chat').hidden=!v;$('chatL').dataset.sig='';if(v){if(hasMate()&&!fresh_('a'))chatTab='t';else if(fresh_('a')&&!fresh_('t'))chatTab='a';chatDraw();chatFit()}else chatDraw()}
 /* keep the box above the phone's keyboard */
-function chatFit(){const v=self.visualViewport;$('chat').style.bottom=v?Math.max(0,innerHeight-v.height-v.offsetTop)+'px':''}
+function chatFit(){const v=self.visualViewport,c=$('chat').style;c.bottom=v?Math.max(0,innerHeight-v.height-v.offsetTop)+'px':'';c.maxHeight=v?v.height-6+'px':''}
 self.visualViewport?.addEventListener('resize',chatFit);self.visualViewport?.addEventListener('scroll',chatFit);
 $('chatBtn').onclick=()=>chatShow($('chat').hidden);$('chatX').onclick=()=>{chatShow(false);$('chatI').blur()};
 $('chatTabs').onclick=e=>{if(e.target.dataset.t){chatTab=e.target.dataset.t;chatDraw()}};
@@ -675,7 +679,7 @@ const LV=[
  {n:'Strong',d:'Plays good shape on instinct and rarely slips.',v:1,T:.45,r:.005,sw:.06},
  {n:'Expert',d:'Reads ahead before every move.',v:30,T:.45,r:0,sw:.03},
  {n:'Master',d:'Reads deeply and punishes small mistakes.',v:300,T:0,r:0,sw:0},
- {n:'Maximum',d:'Uses all the thinking time you give it.',v:58000,T:0,r:0,sw:0}];
+ {n:'Maximum',d:'Uses all the thinking time you give it.',v:31000,T:0,r:0,sw:0}];
 let LVi=3,thinking=0,botNote='';
 function drawLevels(){$('levels').innerHTML=LV.map((l,i)=>`<button data-l="${i}" class="${O.level===i?'on':''}" aria-label="Level ${i+1}, ${l.n}" aria-pressed="${O.level===i}">${i+1}</button>`).join('');
   $('lvinfo').innerHTML=`<b>${LV[O.level].n}.</b> ${LV[O.level].d}`;$('thinkrow').hidden=O.level!==7;
@@ -737,7 +741,7 @@ const pc=p=>p>.995?'99+':p<.005?'<1':Math.round(p*100);
 function drawLab(){if(!L||!lv2)return;const x=L.cur,g=gOf(x),b=grid(g),s=turn(g),e=x.e,k=g.moves.length,w=wonAt(x),win=w!=null?chain(b,L.cfg.n,w):null;
   const tags=new Map();if(L.on&&e&&w==null)e.best.filter(y=>y.m!==SWAP).slice(0,5).forEach((y,i)=>tags.set(y.m,[pc(y.w),i?'k2':'k1']));
   if(L.show&&e){const ln=e.best.find(y=>y.m===L.show)?.line;if(ln?.length){tags.clear();ln.slice(0,9).forEach((m,i)=>tags.has(m)||tags.set(m,[i+1,(s+i)%2?'k4':'k3']))}}
-  lv2.set(b,{last:x.m===SWAP?[...b.keys()][0]:x.m,win,tags});$('lboard').setAttribute('class','h'+s);$('lboard').style.setProperty('--mv',`var(--p${s})`);
+  lv2.set(b,{last:x.m===SWAP?[...b.keys()][0]:x.m,win,tags});$('lboard').setAttribute('class','h'+s);
   const r=e?e.red:.5;$('lred').style.width=(r*100)+'%';$('lrt').textContent=e?L.names[0]+' '+pc(r)+'%':L.names[0];$('lbt').textContent=e?pc(1-r)+'% '+L.names[1]:L.names[1];
   $('lbar').setAttribute('aria-label',e?`Win chance: ${L.names[0]} ${pc(r)} percent`:'Win chance not known yet');
   const N=L.names,lead=N[r>.5?0:1],a=Math.max(r,1-r),fair=!k&&L.cfg.sw,looks=e?.v?(e.v>=1000?(e.v/1000).toFixed(1)+'k':e.v)+' positions read':'';
@@ -837,7 +841,7 @@ if(T0&&T0.code&&now()-T0.at<36e5&&NET.links&&(T0.role==='guest'||T0.G&&!T0.G.ove
   if(T0.role==='guest')joinGame(T0.code);
   else{reset();role='host';me=0;G=T0.G;gid=T0.gid;ack=T0.ack||0;if(T0.chat?.log)CH=T0.chat;code=T0.code;lastMvCount=G.moves.length;{const c=CH;openNet();CH=c}if(G.team?.ph==='lobby')drawLobby();else if(gid||G.team){show(true);draw()}else waitBox()}}
 else if(/^[A-HJ-NP-Z2-9]{6}$/.test(h)&&NET.links){O.where='online';drawSetup();$('code').value=h;$('join').scrollIntoView({block:'center'});toast2('You have been invited. Add your name if you like, then tap Join.')}
-}
+})();
 </script>
 </body>
 </html>

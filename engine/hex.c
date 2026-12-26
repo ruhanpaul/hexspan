@@ -3,7 +3,9 @@
 #include <stdint.h>
 #ifdef __wasm__
 #define EX(n) __attribute__((export_name(#n))) n
+#ifdef __wasm_simd128__
 #include <wasm_simd128.h>
+#endif
 static float sqrtf_(float x){return __builtin_sqrtf(x);}
 #else
 #define EX(n) n
@@ -49,7 +51,7 @@ static void conv(int n,float (*in)[C],float (*out)[C],int L){
   for(int r=1;r<=n;r++)for(int c=1;c<=n;c+=2){
     int a=r*S+c,two=c+1<=n,b=two?a+1:a;
     for(int o=0;o<C/16;o++){ const float*w=&CW[L][o][0][0][0];
-#ifdef __wasm__
+#ifdef __wasm_simd128__
       v128_t x[4],y[4]; for(int i=0;i<4;i++)x[i]=y[i]=wasm_v128_load(CB[L]+o*16+i*4);
 #ifdef RELAXED
 #define MA(A,B,Z) A=wasm_f32x4_relaxed_madd(B,Z,A)
@@ -139,8 +141,8 @@ int EX(sure)(int side){return proven(side,0)||proven(side,1);}
 int EX(chain)(int side){return joined(side);}
 
 /* ---------------- search ---------------- */
-#define MAXN 400000
-#define MAXE 6000000
+#define MAXN 120000
+#define MAXE 1650000 // room for 34000 network answers of 48 moves each
 typedef struct{int par,e0; u16 ne,mv; int N,vl; float W; signed char st,ev;}node; // st: +1 mover wins, -1 mover loses; ev 0 new,1 pending,2 expanded
 typedef struct{int ch; float p; u16 mv;}edge;
 static node T_[MAXN]; static edge E_[MAXE]; static int nn,ne,root_side; static u8 RB[MN*MN]; static u32 rs=12345;
