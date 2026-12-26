@@ -296,7 +296,7 @@ const Brain=(()=>{
 
 </script>
 <script>
-{
+(()=>{ // a function, not a bare block: older Safari loses track of names inside a block
 const $=i=>document.getElementById(i),R3=Math.sqrt(3),NS='http://www.w3.org/2000/svg',now=()=>Date.now();
 const load=k=>{try{return JSON.parse(localStorage.getItem('hexspan.'+k))}catch{return null}};
 const store=(k,v)=>{try{v==null?localStorage.removeItem('hexspan.'+k):localStorage.setItem('hexspan.'+k,JSON.stringify(v))}catch{}};
@@ -835,7 +835,7 @@ if(T0&&T0.code&&now()-T0.at<36e5&&NET.links&&(T0.role==='guest'||T0.G&&!T0.G.ove
   if(T0.role==='guest')joinGame(T0.code);
   else{reset();role='host';me=0;G=T0.G;gid=T0.gid;ack=T0.ack||0;if(T0.chat?.log)CH=T0.chat;code=T0.code;lastMvCount=G.moves.length;{const c=CH;openNet();CH=c}if(G.team?.ph==='lobby')drawLobby();else if(gid||G.team){show(true);draw()}else waitBox()}}
 else if(/^[A-HJ-NP-Z2-9]{6}$/.test(h)&&NET.links){O.where='online';drawSetup();$('code').value=h;$('join').scrollIntoView({block:'center'});toast2('You have been invited. Add your name if you like, then tap Join.')}
-}
+})();
 </script>
 </body>
 </html>
