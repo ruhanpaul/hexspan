@@ -117,7 +117,7 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
 <style>
 #play{height:100%;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}
 #stage{position:absolute;inset:8px}
-#board{width:100%;height:100%;display:block;touch-action:manipulation}
+#board{width:100%;height:100%;display:block;touch-action:none}
 .pane{position:absolute;top:10px;width:min(36vw,190px);padding:8px 10px;border-radius:14px;display:grid;gap:1px;pointer-events:none;transition:background .2s}
 #P0{left:10px;color:var(--p0)}#P1{right:10px;text-align:right;color:var(--p1)}
 #P0.act{background:var(--p0);color:var(--on)}#P1.act{background:var(--p1);color:var(--on)}
@@ -126,7 +126,9 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
 .low .clock{animation:p .5s infinite alternate}@keyframes p{to{opacity:.45}}
 .pane small{font-size:13px}
 .corner{position:absolute;bottom:12px;display:grid;gap:8px;max-width:34vw}
-#act{left:10px;justify-items:start}#act2{right:10px;justify-items:end}
+#act{left:10px;justify-items:start}#act2{right:10px;display:flex}
+.zb{flex:none;width:44px;padding:0!important;display:grid;place-items:center}.zb[hidden]{display:none}.zb.on .plus{display:none}
+.zoomed #chatBtn{bottom:12px;right:136px}
 #act .row{flex-wrap:nowrap}#act .sq{padding:8px 0;width:46px}
 .corner button{padding:8px 12px;font-size:15px}
 #chatBtn{position:absolute;right:10px;bottom:60px;width:44px;height:44px;padding:0;background:none;display:grid;place-items:center;opacity:.7}#chatBtn svg{box-sizing:content-box;padding:6px;border-radius:50%;background:var(--card)}
@@ -152,7 +154,7 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
   <div class="pane" id="P0"><b></b><span class="clock"></span><small></small></div>
   <div class="pane" id="P1"><b></b><span class="clock"></span><small></small></div>
   <div class="corner" id="act"></div>
-  <div class="corner" id="act2"><button id="menuBtn">Menu</button></div>
+  <div class="corner" id="act2"><button id="zoomBtn" class="zb" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg></button><button id="menuBtn">Menu</button></div>
   <button id="chatBtn" hidden aria-label="Chat"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 4h14v9H9l-4 4v-4H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><i id="chatN" hidden></i></button>
   <section id="chat" hidden aria-label="Chat"><header><div class="seg" id="chatTabs"><button type="button" data-t="t">My team</button><button type="button" data-t="a">Everyone</button></div><b id="chatT">Chat</b><button id="chatX" aria-label="Close chat">✕</button></header>
     <div id="chatL" role="log" aria-live="off"></div><form id="chatF"><input type="text" id="chatI" maxlength="200" autocomplete="off" enterkeyhint="send"><button class="go">Send</button></form></section>
@@ -165,7 +167,7 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
 #lab header button{padding:8px 12px;font-size:15px}
 .bar{height:34px;border-radius:10px;overflow:hidden;display:flex;background:var(--p1);color:var(--on);font-weight:700;font-size:15px;position:relative}
 .bar i{background:var(--p0);width:50%;transition:width .25s}.bar span{position:absolute;inset:0 12px auto auto;line-height:34px}.bar b{position:absolute;inset:0 auto auto 12px;line-height:34px}
-#lstage{height:min(calc(100vh - 192px),190vw);height:min(calc(100dvh - 192px),190vw);min-height:300px}#lboard{width:100%;height:100%;display:block;touch-action:manipulation}
+#lstage{height:min(calc(100vh - 192px),190vw);height:min(calc(100dvh - 192px),190vw);min-height:300px}#lboard{width:100%;height:100%;display:block;touch-action:pan-x pan-y}
 .co{fill:var(--ink);stroke:none;font-family:Rubik,sans-serif;font-weight:500;text-anchor:middle;opacity:.8;pointer-events:none}
 .tg{font:700 7px Rubik,sans-serif;text-anchor:middle;fill:var(--ink)}
 .h0 .k1 .t{fill:var(--a0)}.h1 .k1 .t{fill:var(--a1)}.h0 .k2 .t{fill:var(--b0)}.h1 .k2 .t{fill:var(--b1)}.k1 .tg{fill:var(--on)}
@@ -187,7 +189,7 @@ label.sw span{flex:1}label.sw small{display:block;font-size:14px;font-weight:400
 @media(min-width:900px){#lab{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr)}#lab header,#lab .bar,#verd{grid-column:1/-1}#lstage{height:calc(100vh - 240px);height:calc(100dvh - 240px)}#nav{grid-column:1}#side{grid-column:2;grid-row:4/6}}
 </style>
 <main id="lab" hidden>
-  <header><h2>Analysis</h2><button id="lOn" aria-pressed="true">Engine on</button><button id="lClose">Close</button></header>
+  <header><h2>Analysis</h2><button id="lZoom" class="zb" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg></button><button id="lOn" aria-pressed="true">Engine on</button><button id="lClose">Close</button></header>
   <div class="bar" role="img" id="lbar" aria-label="Win chance"><i id="lred"></i><b id="lrt"></b><span id="lbt"></span></div>
   <p id="verd" aria-live="polite"></p>
   <div id="lstage"><svg id="lboard" role="application" aria-label="Analysis board. Tap an empty hex to try a move."></svg></div>
@@ -387,16 +389,53 @@ function makeBoard(svg,n,wide,co){
       const[X,Y]=pos(q,r),x=X+o[0]*k,y=Y+o[1]*k,w=f*(String(t).length>1?.62:.36);
       box[0]=Math.min(box[0],x-w);box[1]=Math.min(box[1],y-f*.42);box[2]=Math.max(box[2],x+w);box[3]=Math.max(box[3],y+f*.42);
       rim+=`<text class="co" style="font-size:${f}px" x="${x.toFixed(1)}" y="${(y+f*.35).toFixed(1)}">${t}</text>`}}
-  svg.setAttribute('viewBox',[box[0],box[1],box[2]-box[0],box[3]-box[1]].map(v=>v.toFixed(1)).join(' '));
+  const whole=[box[0],box[1],box[2]-box[0],box[3]-box[1]].map(v=>v.toFixed(1)).join(' ');svg.setAttribute('viewBox',whole);
   svg.innerHTML=`<g fill="none" stroke-width="5.5" stroke-linecap="round">${rim}</g>${cells}`;
   const el=new Map([...svg.querySelectorAll('.c')].map(e=>[e.dataset.m,e]));
-  return{n,wide,el,set(b,o={}){for(const[m,e]of el){const s=b.get(m),w=o.win?.includes(m),was=e.dataset.s;
+  return{n,wide,el,box,whole,at:m=>pos(...dec(m)),set(b,o={}){for(const[m,e]of el){const s=b.get(m),w=o.win?.includes(m),was=e.dataset.s;
       let c='c';if(s!=null)c+=' s'+s;else if(o.ghost===m)c+=' g'+o.side;
       if(o.win&&s!=null&&!w)c+=' dim';if(o.cur===m)c+=' cur';const tg=s==null&&o.tags?.get(m);if(tg)c+=' '+tg[1];
       e.setAttribute('class',c);
       e.dataset.s=s??'';
       const f=w?'joy':s!=null&&o.last===m?'open':tg?'t'+tg[0]:'';
       if(e.dataset.f!==f){e.dataset.f=f;e.lastChild.innerHTML=!f?'':tg?`<text class="tg" y="2.7">${tg[0]}</text>`:`<g class="pop">${FACE[f]}</g>`}}}}}
+
+/* ---------- zoom: pinch, drag, mouse wheel or the magnifier button. Moving around never places a tile ---------- */
+const TILE=17.32,SMALL=34; // width of a hex in board units, and the width in pixels below which the magnifier appears
+function zoomer(svg,btn,view,o){
+  let z=null,full=1,T=null,D=null,moved=false,quiet=0,raf=0,fly=0; // z: k pixels per unit, x and y the board point in the middle
+  const rect=()=>svg.getBoundingClientRect(),lim=(v,a,b)=>Math.min(b,Math.max(a,v)),scale=(w,h)=>{const b=view().box;return Math.min(w/(b[2]-b[0]),h/(b[3]-b[1]))};
+  const base=()=>{const r=rect();return scale(r.width,r.height)},along=(v,a,b,h)=>b-a<=2*h?(a+b)/2:lim(v,a+h,b-h);
+  const at=c=>{const r=rect(),b=view().box,k=z?z.k:base(),x=z?z.x:(b[0]+b[2])/2,y=z?z.y:(b[1]+b[3])/2;return[x+(c[0]-r.left-r.width/2)/k,y+(c[1]-r.top-r.height/2)/k]};
+  function apply(){cancelAnimationFrame(raf);raf=0;const v=view();if(!v||!z)return;const r=rect(),w=r.width/z.k,h=r.height/z.k,b=v.box;if(!w||!h)return;
+    z.x=along(z.x,b[0],b[2],w/2);z.y=along(z.y,b[1],b[3],h/2);svg.setAttribute('viewBox',[z.x-w/2,z.y-h/2,w,h].map(v=>v.toFixed(2)).join(' '))}
+  const soon=()=>{raf=raf||requestAnimationFrame(apply)};
+  function label(){btn.classList.toggle('on',!!z);btn.setAttribute('aria-label',z?'Show the whole board':'Zoom in');btn.setAttribute('aria-pressed',!!z);svg.style.touchAction=z?'none':''}
+  function enter(k,x,y){cancelAnimationFrame(fly);const was=z;z={k:lim(k,full*.9,Math.max(full*1.6,90/TILE)),x,y};if(!was){label();o.change?.(true)}}
+  function hold(k,u,c){enter(k,0,0);const r=rect();z.x=u[0]-(c[0]-r.left-r.width/2)/z.k;z.y=u[1]-(c[1]-r.top-r.height/2)/z.k;soon()} // keep board point u under the finger at c
+  function out(){if(!z)return;cancelAnimationFrame(fly);cancelAnimationFrame(raf);raf=0;z=null;T=D=null;label();if(view())svg.setAttribute('viewBox',view().whole);o.change?.(false)}
+  function glide(x,y){const a={...z},t0=performance.now();quiet=now()+420;cancelAnimationFrame(fly);
+    const step=t=>{if(!z)return;const p=lim((t-t0)/260,0,1),e=1-(1-p)**3;z.x=a.x+(x-a.x)*e;z.y=a.y+(y-a.y)*e;const X=z.x,Y=z.y;apply();if(p<1&&(z.x===X||z.y===Y||p<.2))fly=requestAnimationFrame(step)};fly=requestAnimationFrame(step)}
+  const P=e=>[...e.touches].map(t=>[t.clientX,t.clientY]),two=p=>[Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])||1,[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2]];
+  const stop=e=>{if(e.cancelable)e.preventDefault()};
+  const pinch=p=>{const[d,c]=two(p);if(!z)full=base();moved=true;T={d,u:at(c),k:z?z.k:full}};
+  svg.addEventListener('touchstart',e=>{if(!view())return;cancelAnimationFrame(fly);const p=P(e);if(p.length>1){stop(e);pinch(p)}else{moved=false;T={s:p[0]}}},{passive:false});
+  svg.addEventListener('touchmove',e=>{if(!view()||!T)return;const p=P(e);
+    if(p.length>1){stop(e);if(!T.d)pinch(p);const[d,c]=two(p);if(z||Math.abs(d-T.d)>14)hold(T.k*d/T.d,T.u,c);return}
+    if(!z)return;stop(e);if(!T.u){if(Math.hypot(p[0][0]-T.s[0],p[0][1]-T.s[1])<10)return;moved=true;T.u=at(p[0])}hold(z.k,T.u,p[0])},{passive:false});
+  const up=e=>{const p=P(e);if(p.length>1)pinch(p);else if(p.length)T={s:p[0],u:at(p[0])};else{T=null;if(z&&z.k<full*1.12)out()}};
+  svg.addEventListener('touchend',up);svg.addEventListener('touchcancel',up);
+  svg.addEventListener('gesturestart',e=>e.preventDefault());
+  svg.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;moved=false;D=z&&e.button===0?{s:[e.clientX,e.clientY]}:null});
+  addEventListener('pointermove',e=>{if(!D||!z)return;if(!e.buttons){D=null;return}const c=[e.clientX,e.clientY];if(!D.u){if(Math.hypot(c[0]-D.s[0],c[1]-D.s[1])<6)return;moved=true;D.u=at(c)}hold(z.k,D.u,c)});
+  addEventListener('pointerup',()=>D=null);
+  svg.addEventListener('wheel',e=>{if(!view()||!(o.wheel||e.ctrlKey))return;e.preventDefault();if(!z)full=base();const c=[e.clientX,e.clientY],k=(z?z.k:full)*Math.exp(-lim(e.deltaY*(e.deltaMode?16:1),-120,120)*(e.ctrlKey?.01:.002));
+    if(k<full*1.05){if(e.deltaY>0)out();return}hold(k,at(c),c)},{passive:false});
+  btn.onclick=()=>{if(!view())return;if(z){out();return}full=base();const m=o.focus?.(),b=view().box,[x,y]=m?view().at(m):[(b[0]+b[2])/2,(b[1]+b[3])/2];moved=false;enter(Math.max(46/TILE,full*1.7),x,y);apply()};
+  label();
+  return{on:()=>!!z,out,apply,tap:()=>!moved&&now()>quiet, // tap: was that press a real tap, not a drag or a pinch
+    size(w,h){btn.hidden=!z&&TILE*scale(w,h)>=SMALL},
+    show(m){if(!z||!m||T||D)return;const r=rect(),[x,y]=view().at(m);if(Math.abs(x-z.x)*z.k>r.width/2-14||Math.abs(y-z.y)*z.k>r.height/2-14)glide(x,y)}}}
 
 /* ---------- setup ---------- */
 const D={where:'local',n:11,sw:true,first:'0',mode:'none',A:[5,0],B:[3,0],inc:0,mvA:30,mvB:20,diff:false,n0:'',n1:'',twice:false,snd:true,level:3,think:5,pl:'2',team:null};
@@ -461,7 +500,7 @@ const tab=v=>{try{if(v===undefined)return JSON.parse(sessionStorage.getItem('hex
 function save(){if(online()&&code)tab({role,code,gid,ack,chat:role==='host'?CH:null,at:now(),G:role==='host'&&G?{...G,clk:[live(G,0),live(G,1)],last:now()}:null});if(!G)return;if(role==='guest'){store('game',{role,code});return}store('game',{role,code,gid,ack,level:LVi,me,G:{...G,clk:[live(G,0),live(G,1)],last:now()}})}
 function show(p){$('setup').hidden=p;$('play').hidden=!p;if(p)fit();else{drawSetup();checkResume();scrollTo(0,0)}}
 function checkResume(){const s=load('game');$('resume').hidden=!(s&&(s.role==='guest'||(s.G&&!s.G.over&&(s.G.moves.length||s.role!=='local'))))}
-function reset(){lastMvCount=0;ghost=cur=rev=null;endShown=false}
+function reset(){zoom.out();lastMvCount=0;ghost=cur=rev=null;endShown=false}
 function startLocal(){role='local';me=null;reset();if(O.pl==='4'){G=fresh(config(),pickFirst(),['Red team','Blue team'],[0,0]);const P=O.team.map((x,i)=>({pid:(x.b!=null?'~':'p')+i,name:x.b!=null?'':clean(x.n,''),side:x.s,bot:x.b}));G.tm=[0,1].map(d=>P.filter(p=>p.side===d).map(p=>({pid:p.pid,name:dname(P,p),bot:p.bot})));show(true);draw();save();botMove();return}G=fresh(config(),pickFirst(),[clean(O.n0,'Red'),clean(O.n1,'Blue')],[0,0]);show(true);draw();save()}
 
 function startBot(){role='bot';me=0;LVi=O.level;reset();G=fresh(config(),pickFirst(),[clean(O.n0,'You'),LV[LVi].n],[0,0]);show(true);draw();save();botMove()}
@@ -538,21 +577,29 @@ function place(m){if(!G||G.over||rev!=null)return;
   if(!commit(G,m)){changed();return}
   if(role==='guest'){say({k:'mv',at,m,left});draw()}else changed();
   if(m===SWAP)toast(who(G,1)+' took the opening tile')}
-$('board').onclick=e=>{const c=e.target.closest?.('.c');if(c)place(c.dataset.m)};
+$('board').onclick=e=>{const c=e.target.closest?.('.c');if(c&&zoom.tap())place(c.dataset.m)};
 $('board').onkeydown=e=>{const K={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(!G)return;
   if(K){e.preventDefault();const h=G.cfg.n>>1,[q,r]=cur?dec(cur):[h,h],n=G.cfg.n,w=view.wide;
     const [a,c]=w?{ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key]:{ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.key];
     cur=enc(Math.min(n-1,Math.max(0,q+a)),Math.min(n-1,Math.max(0,r+c)));draw()}
   else if((e.key==='Enter'||e.key===' ')&&cur){e.preventDefault();place(cur)}};
 function fit(){if(!G||$('play').hidden)return;const b=$('play').getBoundingClientRect(),w=b.width>b.height;
-  if(!view||view.wide!==w||view.n!==G.cfg.n){view=makeBoard($('board'),G.cfg.n,w,true);draw()}else room()}
+  if(!view||view.wide!==w||view.n!==G.cfg.n){zoom.out();view=makeBoard($('board'),G.cfg.n,w,true);draw()}else{room();zoom.apply()}}
+const zoom=zoomer($('board'),$('zoomBtn'),()=>view,{wheel:true,focus:()=>{const m=G?.moves.at(-1);return m===SWAP?[...grid(G).keys()][0]:m},change(on){$('play').classList.toggle('zoomed',on);zoomSide=null;roomKey='';room()}});
 /* keep the letters and numbers clear of the name panels and buttons: shift the board just enough, and only when needed */
-let roomKey='',roomSize='',padT=0,padB=0;
-function room(){if(!view||$('play').hidden)return;const p=$('play'),size=[p.clientWidth,p.clientHeight,view.n].join(),key=[size,$('P0').offsetHeight,$('P1').offsetHeight,$('act').offsetHeight,$('act').offsetWidth,$('chatBtn').hidden].join();if(key===roomKey)return;roomKey=key;
+let seenCur=null,roomKey='',roomSize='',padT=0,padB=0;
+function room(){if(!view||$('play').hidden)return;const p=$('play'),size=[p.clientWidth,p.clientHeight,view.n].join(),key=[size,$('P0').offsetHeight,$('P1').offsetHeight,$('act').offsetHeight,$('act').offsetWidth,$('chatBtn').hidden,zoom.on()].join();if(key===roomKey)return;roomKey=key;zoom.size(p.clientWidth-16,p.clientHeight-16);
+  hintZoom();if(zoom.on()){zoomRoom();return}$('stage').style.left=$('stage').style.right=$('act').style.display=$('act').style.maxWidth='';
   if(size!==roomSize){roomSize=size;padT=padB=0}const st=$('stage').style,box=e=>e.getBoundingClientRect(),hit=l=>{const L=l.filter(e=>!e.hidden).map(box).filter(b=>b.width);let k=0;
     for(const t of $('board').querySelectorAll('.co')){const a=box(t);if(L.some(b=>a.right>b.left-2&&a.left<b.right+2&&a.bottom>b.top-2&&a.top<b.bottom+2))k++}return k};
   const put=()=>{st.top=8+padT+'px';st.bottom=8+padB+'px'},seek=(els,get,set)=>{let best=get(),low=1e9;for(let v=best;v<=108;v+=12){set(v);put();const k=hit(els());if(k<low){low=k;best=v}if(!k)break}set(best);put()};
-  put();seek(()=>[$('P0'),$('P1')],()=>padT,v=>padT=v);seek(()=>[...$('act').querySelectorAll('button'),$('menuBtn'),$('chatBtn')],()=>padB,v=>padB=v)}
+  put();seek(()=>[$('P0'),$('P1')],()=>padT,v=>padT=v);seek(()=>[...$('act').querySelectorAll('button'),$('menuBtn'),$('zoomBtn'),$('chatBtn')],()=>padB,v=>padB=v)}
+/* zoomed in, the board gets a window of its own that no name panel or button covers: between top and bottom, or between left and right if that is larger */
+let zoomSide=null;
+function zoomRoom(){const row=!G.over;$('act').style.display=row?'flex':'';$('act').style.maxWidth=row?'none':'';const q=$('play').getBoundingClientRect(),B=l=>l.filter(e=>!e.hidden).map(e=>e.getBoundingClientRect()).filter(b=>b.width),acts=[...$('act').querySelectorAll('button')],a=B([$('P0'),$('P1')]),b=B([...acts,$('menuBtn'),$('zoomBtn'),$('chatBtn')]),l=B([$('P0'),...acts]),r=B([$('P1'),$('menuBtn'),$('zoomBtn'),$('chatBtn')]);
+  const t=Math.max(...a.map(e=>e.bottom))-q.top+8,d=q.bottom-Math.min(...b.map(e=>e.top))+8,x=Math.max(...l.map(e=>e.right))-q.left+8,y=q.right-Math.min(...r.map(e=>e.left))+8,s=$('stage').style;
+  const side=zoomSide??=(q.width-x-y)*(q.height-16)>(q.width-16)*(q.height-t-d);[s.top,s.right,s.bottom,s.left]=(side?[8,y,8,x]:[t,8,d,8]).map(v=>v+'px');zoom.apply()}
+function hintZoom(){if(O.zh||$('zoomBtn').hidden||G.over)return;O.zh=1;store('opts',O);setTimeout(()=>{if(G&&!$('play').hidden)toast('Small tiles? Pinch, or tap the magnifier, to zoom in',4000)},1500)}
 const ro=new ResizeObserver(fit);ro.observe($('stage'));
 
 const fmt=ms=>{if(ms<10000)return(Math.ceil(ms/100)/10).toFixed(1);const s=Math.ceil(ms/1000);return(s/60|0)+':'+String(s%60).padStart(2,'0')};
@@ -571,6 +618,7 @@ function draw(){
   const k=rev??G.moves.length,b=grid(G,k),lm=G.moves[k-1],last=lm===SWAP?[...b.keys()][0]:lm;
   const win=G.over&&G.over[1]==='line'&&k===G.moves.length?chain(b,G.cfg.n,G.over[0]):null;
   view.set(b,{last,win,ghost,side:turn(G),cur});
+  if(cur&&cur!==seenCur)zoom.show(cur);else if(rev!=null||G.moves.length>lastMvCount)zoom.show(last);seenCur=cur;
   $('board').setAttribute('class',!G.over&&mine()?'h'+turn(G):'');
   if(G.moves.length!==lastMvCount){if(G.moves.length>lastMvCount&&(lastMvCount||G.moves.length===1)){ghost=null;beep(G.over?'win':sideAt(G,G.moves.length-1))}lastMvCount=G.moves.length}
   for(const s of[0,1]){$('P'+s).children[0].textContent=G.tm&&!G.over?seat(G,G.moves.length+(turn(G)===s?0:1)).name:G.names[s];$('P'+s).classList.toggle('act',G.over?G.over[0]===s:turn(G)===s)}
@@ -585,7 +633,7 @@ function draw(){
   if(G.over){const[w,y]=G.over,L=G.names[1-w];
     $('endT').textContent=G.names[w]+' wins';$('endP').textContent=(y==='line'?'Both sides joined on move '+G.moves.length+'.':y==='time'?L+' ran out of time.':L+' resigned.')+' Score: '+G.names[0]+' '+G.score[0]+', '+G.names[1]+' '+G.score[1]+'.';
     const asked=online()&&G.rem[me];$('eTeam').hidden=!(G.tm&&role!=='guest');const wt=G.team&&role==='guest';$('eAgain').disabled=!!asked||wt;$('eAgain').textContent=wt?'The host can start a rematch':G.team?'Rematch':asked?'Waiting for '+G.names[1-me]:online()&&G.rem[1-me]?'Accept rematch':'Rematch';
-    if(!endShown){endShown=true;closeDlg('menu');const g=G;setTimeout(()=>{if(G&&G.over&&endShown&&rev==null)openDlg('end')},y==='line'?1300:300)}}
+    if(!endShown){zoom.out();endShown=true;closeDlg('menu');const g=G;setTimeout(()=>{if(G&&G.over&&endShown&&rev==null)openDlg('end')},y==='line'?1300:300)}}
   else if(endShown){reset();lastMvCount=G.moves.length;closeDlg('end');view.set(grid(G),{side:turn(G)})}
   clocks();chatDraw();room()}
 $('act').onclick=e=>{const a=e.target.dataset.a;if(!a||!G)return;
@@ -780,9 +828,10 @@ const gOf=x=>({cfg:L.cfg,first:L.first,moves:pathOf(x),over:null});
 function wonAt(x){const g=gOf(x);if(!g.moves.length||x.m===SWAP)return null;const s=sideAt(g,g.moves.length-1);return chain(grid(g),L.cfg.n,s)?s:null}
 function openLab(g,fromGame){L={cfg:{...g.cfg,mode:'none',t:[0,0],inc:0},first:g.first,names:g.names||['Red','Blue'],root:nodeOf(null,null),on:L?.on??true,main:[],review:false};
   let x=L.root;L.main=[x];for(const m of g.moves){const y=nodeOf(m,x);x.kids.push(y);x=y;L.main.push(y)}
-  L.cur=fromGame?L.root:x;$('setup').hidden=$('play').hidden=true;$('lab').hidden=false;lv2=null;scrollTo(0,0);labFit();goTo(L.cur)}
+  L.cur=fromGame?L.root:x;$('setup').hidden=$('play').hidden=true;$('lab').hidden=false;lzoom.out();lv2=null;scrollTo(0,0);labFit();goTo(L.cur)}
 function closeLab(){ltok++;Brain.stop();$('lab').hidden=true;L=null;if(G)show(true),draw();else show(false)}
-function labFit(){if(!L)return;const b=$('lstage').getBoundingClientRect(),w=b.width>b.height;if(!lv2||lv2.wide!==w||lv2.n!==L.cfg.n){lv2=makeBoard($('lboard'),L.cfg.n,w,true);drawLab()}}
+function labFit(){if(!L)return;const b=$('lstage').getBoundingClientRect(),w=b.width>b.height;if(!lv2||lv2.wide!==w||lv2.n!==L.cfg.n){lzoom.out();lv2=makeBoard($('lboard'),L.cfg.n,w,true);drawLab()}lzoom.size(b.width,b.height);lzoom.apply()}
+const labLast=()=>{const m=L?.cur.m;return m===SWAP?[...grid(gOf(L.cur)).keys()][0]:m},lzoom=zoomer($('lboard'),$('lZoom'),()=>lv2,{focus:labLast});
 const ro2=new ResizeObserver(labFit);ro2.observe($('lstage'));
 /* turn an engine answer into: Red's chance, best moves, for one position */
 function digest(x,a){const g=gOf(x),n=L.cfg.n,s=turn(g),own=(a.value+1)/2,sw=g.cfg.sw&&g.moves.length===1;
@@ -793,7 +842,7 @@ function digest(x,a){const g=gOf(x),n=L.cfg.n,s=turn(g),own=(a.value+1)/2,sw=g.c
 async function look(x,q,info){const w=wonAt(x);if(w!=null)return x.e={red:w?0:1,own:0,best:[],v:0,sure:1,end:1};
   const g=gOf(x),d=a=>{if(!x.e||a.visits>=x.e.v||a.status)x.e=digest(x,a);info?.()};
   const a=await Brain.go({n:L.cfg.n,board:cellsOf(g,g.moves.length),side:turn(g),lines:4,top:12,...q},d);if(a&&L)d(a);return a&&x.e}
-function goTo(x){L.cur=x;L.show=null;drawLab();if(!L.review)think()}
+function goTo(x){L.cur=x;L.show=null;drawLab();lzoom.show(labLast());if(!L.review)think()}
 async function think(){const t=++ltok;Brain.stop();if(!L||!L.on)return;const x=L.cur;
   try{await look(x,{visits:30000,ms:90000,every:300},()=>{if(t===ltok)drawLab()})}catch(e){if(t===ltok)$('lmsg').textContent='The engine could not load. Check your connection.'}}
 const pc=p=>p>.995?'99+':p<.005?'<1':Math.round(p*100);
@@ -826,7 +875,7 @@ function judge(){const M=L.main,A=[[],[]],C=[{},{}];for(let i=1;i<M.length;i++){
 $('lReview').onclick=async()=>{const l=L;if(l.review){l.review=false;Brain.stop();return}l.review=true;ltok++;Brain.stop();const N=l.main.length;
   try{for(let i=0;i<N&&L===l&&l.review;i++){$('lReview').textContent=`Reviewing ${i+1} of ${N}. Tap to stop`;if(!(l.main[i].e?.v>=150||l.main[i].e?.sure))await look(l.main[i],{visits:150,ms:2500});if(L===l)drawLab()}}catch{$('lmsg').textContent='The engine could not load. Check your connection.'}
   if(L!==l)return;const full=l.review;l.review=false;$('lReview').textContent='Review the whole game';judge();drawLab();think()};
-$('lboard').onclick=e=>{const c=e.target.closest?.('.c');if(c&&L)labPlay(c.dataset.m)};
+$('lboard').onclick=e=>{const c=e.target.closest?.('.c');if(c&&L&&lzoom.tap())labPlay(c.dataset.m)};
 function labPlay(m){const x=L.cur,g=gOf(x);if(wonAt(x)!=null||!legal(g,m))return;let y=x.kids.find(k=>k.m===m);if(!y){y=nodeOf(m,x);x.kids.push(y);if(x===L.main.at(-1)&&L.main.length===1+pathOf(x).length)L.main.push(y)}goTo(y)}
 $('lines').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m)labPlay(b.dataset.m);else{L.show=L.show===b.dataset.s?null:b.dataset.s;drawLab()}};
 $('nav').onclick=e=>{const a=e.target.dataset.g;if(!a||!L)return;const l=L.line||L.main,i=l.indexOf(L.cur),j=a==='first'?0:a==='last'?l.length-1:a==='prev'?i-1:i+1;if(l[j])goTo(l[j])};
