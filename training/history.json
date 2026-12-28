@@ -102,5 +102,42 @@
    }
   ],
   "date": "2026-12-27"
+ },
+ {
+  "accepted": true,
+  "candidate": "steady",
+  "matches": [
+   {
+    "board": 11,
+    "reads": 1,
+    "games": 2000,
+    "score": 0.521
+   },
+   {
+    "board": 14,
+    "reads": 1,
+    "games": 600,
+    "score": 0.527
+   },
+   {
+    "board": 9,
+    "reads": 1,
+    "games": 400,
+    "score": 0.52
+   },
+   {
+    "board": 11,
+    "reads": 80,
+    "games": 400,
+    "score": 0.58
+   },
+   {
+    "board": 14,
+    "reads": 80,
+    "games": 120,
+    "score": 0.617
+   }
+  ],
+  "date": "2026-12-28"
  }
 ]
