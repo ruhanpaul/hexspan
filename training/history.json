@@ -233,5 +233,18 @@
    }
   ],
   "date": "2026-12-31"
+ },
+ {
+  "accepted": false,
+  "candidate": "steady",
+  "matches": [
+   {
+    "board": 11,
+    "reads": 1,
+    "games": 2000,
+    "score": 0.493
+   }
+  ],
+  "date": "2027-01-01"
  }
 ]
