@@ -246,5 +246,18 @@
    }
   ],
   "date": "2027-01-01"
+ },
+ {
+  "accepted": false,
+  "candidate": "steady",
+  "matches": [
+   {
+    "board": 11,
+    "reads": 1,
+    "games": 2000,
+    "score": 0.479
+   }
+  ],
+  "date": "2027-01-02"
  }
 ]
